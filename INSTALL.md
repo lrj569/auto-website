@@ -1,6 +1,6 @@
 # Web Skills 安装指引（供 Agent 执行）
 
-用户请求安装 `https://github.com/lrj569/auto-website` 时，按下面的顺序完成安装和自检。默认安装 `main` 分支的 `skills/auto-website/` 到 Claude Code、Antigravity 和 Codex。用户明确指定安装范围时按其要求执行。仅安装工具，完成后停止。
+用户请求安装 `https://github.com/lrj569/auto-website` 时，按下面的顺序完成安装和自检。默认只安装到当前发起请求的客户端。由 Agent 根据自己的身份明确传入目标。不要根据电脑上已有的目录猜测，也不要因为其他客户端未安装而补装。只有用户明确要求多个客户端时才扩大范围。仅安装工具，完成后停止。
 
 公开安装和自动更新使用匿名 HTTPS。不要向用户索取 GitHub 账号、令牌、SSH 密钥或团队配置。业务授权不足时单独说明。
 
@@ -46,23 +46,25 @@ cd auto-website
 
 确认当前目录含 `scripts/setup-env.mjs`、`scripts/doctor.mjs` 和 `skills/auto-website/SKILL.md`。后续命令均在这个仓库根目录运行。
 
-## 5. 安装并验收
+## 5. 只安装并验收当前客户端
 
-```bash
-node scripts/setup-env.mjs --target all
-```
+在仓库根目录只执行当前客户端对应的一行。先运行安装命令，刷新终端环境后运行同一行的自检命令。
 
-安装脚本会准备 Python、Pillow、FFmpeg、FFprobe 并安装单包。Windows 下还会核对永久 PATH。完成后刷新终端环境，回到同一仓库根目录执行：
+| 发起请求的客户端 | 安装命令 | 自检命令 |
+| --- | --- | --- |
+| Codex | `node scripts/setup-env.mjs --target codex` | `node scripts/doctor.mjs --target codex` |
+| Claude Code | `node scripts/setup-env.mjs --target claude` | `node scripts/doctor.mjs --target claude` |
+| Antigravity（反重力） | `node scripts/setup-env.mjs --target antigravity` | `node scripts/doctor.mjs --target antigravity` |
 
-```bash
-node scripts/doctor.mjs
-```
+若当前客户端使用自定义 Skills 根目录，先执行 `node scripts/setup-env.mjs --skip-install-skills`，再执行 `node scripts/install.mjs --skills-dir "<当前客户端实际 Skills 根目录>"`。此时使用 `node scripts/doctor.mjs` 检查运行环境，并直接核对自定义目录内的入口和六个模块。跳过默认目录安装。
+
+只有用户明确要求全部客户端时才使用 `--target all`。若无法识别当前客户端，先询问要安装到哪一端。安装过程会准备 Python、Pillow、FFmpeg 和 FFprobe，Windows 下还会核对永久 PATH。
 
 逐项核对结果，发现缺失先排查并复测。
 
 - 两条命令均成功退出，Node.js、npm、Git、Python、Pillow、FFmpeg 和 FFprobe 均可用。
 - 模板和设计数据齐全。抠图、压缩及品牌分享图三个脚本均能启动，分别对应 `decorativeCutoutExtractor`、`mediaCompressor`、`brandShare`。
-- 默认三端各自显示 `INSTALLED`，且以下入口存在。核对客户端实际读取位置。若使用自定义目录，执行 `node scripts/install.mjs --skills-dir "<实际 Skills 根目录>"`，再核对该位置的入口和模块。需要新会话发现 Skill 时说明具体操作。
+- 只核对指定目标的安装结果及入口。默认路径下该目标应显示 `INSTALLED`。需要新会话发现 Skill 时说明具体操作。
 
 | 客户端 | 默认入口 |
 | --- | --- |

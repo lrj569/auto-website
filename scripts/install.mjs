@@ -15,15 +15,37 @@ import { migrateLegacySkills } from './legacy-skills.mjs';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
 
+// Prefer the caller's explicit selection. Only session markers identify a running client.
+export function resolveTargets(target, env = process.env) {
+  const clients = ['claude', 'antigravity', 'codex'];
+  if (target === 'all') return clients;
+  if (target !== undefined) {
+    const requested = target.split(',').map(name => name.trim().toLowerCase());
+    if (requested.some(name => !clients.includes(name))) {
+      throw new Error('不支持的安装目标，请使用 --target codex、claude、antigravity 或 all。');
+    }
+    return [...new Set(requested)];
+  }
+  const detected = [];
+  if (env.CODEX_THREAD_ID || env.CODEX_SESSION_ID || env.CODEX_SHELL) detected.push('codex');
+  if (env.CLAUDECODE === '1' || env.CLAUDE_CODE_ENTRYPOINT) detected.push('claude');
+  if (env.ANTIGRAVITY_SESSION_ID || env.TERM_PROGRAM?.toLowerCase() === 'antigravity') detected.push('antigravity');
+  if (detected.length !== 1) {
+    throw new Error('无法唯一识别发起安装的客户端，请指定 --target codex、claude 或 antigravity。');
+  }
+  return detected;
+}
+
 export function installSkills({
   rootDir = repoRoot,
-  target = 'all',
+  target,
   projectDir = null,
   skillsDir = null,
   homeDir = os.homedir(),
   initUserEnv = true,
   migrateLegacy = false,
 } = {}) {
+  const requested = skillsDir ? [] : resolveTargets(target);
   syncSharedRuntime(rootDir);
 
   const source = path.join(rootDir, 'skills', 'auto-website');
@@ -34,15 +56,15 @@ export function installSkills({
     destinations.push({ label: 'custom:skills-dir', dir: path.resolve(skillsDir) });
   } else if (projectDir) {
     const resolvedProject = path.resolve(projectDir);
-    destinations.push({ label: 'project:.agents (反重力 & Codex)', dir: path.join(resolvedProject, '.agents', 'skills') });
-    destinations.push({ label: 'project:.claude (Claude Code)', dir: path.join(resolvedProject, '.claude', 'skills') });
+    if (requested.includes('codex') || requested.includes('antigravity')) {
+      destinations.push({ label: 'project:.agents (反重力 & Codex)', dir: path.join(resolvedProject, '.agents', 'skills') });
+    }
+    if (requested.includes('claude')) {
+      destinations.push({ label: 'project:.claude (Claude Code)', dir: path.join(resolvedProject, '.claude', 'skills') });
+    }
   } else {
     const agentTargets = getAgentSkillTargets(homeDir);
-    const requested = target === 'all' ? ['claude', 'antigravity', 'codex'] : target.split(',').map((s) => s.trim().toLowerCase());
     for (const item of requested) {
-      if (!agentTargets[item]) {
-        throw new Error(`不支持的安装目标 "${item}"。可选值: all, claude, antigravity, codex`);
-      }
       destinations.push({ label: item, dir: agentTargets[item] });
     }
   }
@@ -109,7 +131,7 @@ export function installSkills({
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({
     options: {
-      target: { type: 'string', default: 'all' },
+      target: { type: 'string' },
       'project-dir': { type: 'string' },
       'skills-dir': { type: 'string' },
       'migrate-legacy': { type: 'boolean', default: false },

@@ -2,7 +2,7 @@
 
 ## Repository installation
 
-When the user asks to install this repository, including “帮我安装这个 skill 仓库” with its GitHub URL, follow the repository root’s INSTALL.md (or [the team installation guide](https://github.com/lrj569/auto-website/blob/main/INSTALL.md) if this file was copied into a site) through setup and verification. This applies only to an installation request. For an ordinary code change, review or site build, skip installation.
+When the user asks to install this repository, including “帮我安装这个 skill 仓库” with its GitHub URL, follow the repository root’s INSTALL.md (or [the team installation guide](https://github.com/lrj569/auto-website/blob/main/INSTALL.md) if this file was copied into a site) through setup and verification. Install only into the requesting client. In Codex use `--target codex` for setup and doctor unless the user explicitly asks for another scope. This applies only to an installation request. For an ordinary code change, review or site build, skip installation.
 
 ## Core Workflow & Guardrails
 

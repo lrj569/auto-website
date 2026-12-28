@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ensureWindowsPath, verifyWindowsLogin } from './windows-path.mjs';
 import { runDoctor } from './doctor.mjs';
-import { installSkills } from './install.mjs';
+import { installSkills, resolveTargets } from './install.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -92,12 +92,15 @@ export function buildInstallPlan(report, platform = process.platform, { commandC
 async function main() {
   const { values } = parseArgs({
     options: {
-      target: { type: 'string', default: 'all' },
+      target: { type: 'string' },
       'dry-run': { type: 'boolean', default: false },
       'skip-install-skills': { type: 'boolean', default: false },
     },
   });
 
+  if (!values['skip-install-skills']) {
+    values.target = resolveTargets(values.target).join(',');
+  }
   console.log('=== 1. 检查基础运行环境（Node / Git / Python / FFmpeg） ===');
   const windows = process.platform === 'win32';
   if (windows) {
@@ -173,7 +176,7 @@ async function main() {
       console.log(`  [DRY-RUN] 将运行 installSkills({ target: '${values.target}' })`);
     } else {
       const summary = installSkills({ rootDir: repoRoot, target: values.target });
-      console.log(`  已安装 ${summary.skills.length} 个技能 (${summary.skills.join(', ')})`);
+      for (const item of summary.installed) console.log(`  [${item.target}] 已安装 ${item.path}`);
     }
   }
 

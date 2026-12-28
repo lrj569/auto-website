@@ -12,7 +12,9 @@
 
 安装和自动更新通过公开仓库完成，无需 GitHub 账号、SSH 或个人令牌。联网调研、素材生成、登录和部署各自需要对应的业务授权。
 
-**Agent 安装入口**　收到安装本仓库的请求时，请先读取并执行 [INSTALL.md](INSTALL.md) 的五步流程，完成环境准备、三端安装和自检。
+**在哪个客户端发送，就只装到哪个客户端。** 在 Codex 中发送时只安装到 Codex，Claude Code 和反重力同理。
+
+**Agent 安装入口**　先读取 [INSTALL.md](INSTALL.md)，只执行当前客户端对应的安装与自检命令。仅当用户明确要求安装到全部客户端时才使用 `--target all`。
 
 ### 安装后在哪里找
 
@@ -28,7 +30,7 @@
 
 ### 系统准备与复查
 
-- **Windows** 安装脚本检查系统和当前用户的永久 PATH，只为缺失的 Node.js、npm、Git、Python、FFmpeg 和 FFprobe 补充当前用户目录。临时目录和当前虚拟环境不会作为新增来源。检查结果以重新读取的永久 PATH 为准。可用 `node scripts/setup-env.mjs --dry-run` 只预览。已开着的客户端需重新登录 Windows 或重启后再验证。
+- **Windows** 安装脚本检查系统和当前用户的永久 PATH，只为缺失的 Node.js、npm、Git、Python、FFmpeg 和 FFprobe 补充当前用户目录。临时目录和当前虚拟环境不会作为新增来源。检查结果以重新读取的永久 PATH 为准。可用 `node scripts/setup-env.mjs --target codex --dry-run` 只预览。已开着的客户端需重新登录 Windows 或重启后再验证。
 - **macOS** 首次使用先准备 Xcode Command Line Tools 和 Homebrew。使用 Homebrew 的默认 Python、Pillow 和 FFmpeg。按 [Homebrew 安装说明](https://docs.brew.sh/Installation) 完成登录 Shell 配置。打开新终端和实际使用的 AI 客户端，分别运行 `node scripts/doctor.mjs`。若图形客户端找不到 brew，可从已配置好的终端启动它。
 - **已安装的同事** 在最新版分发仓库目录执行 `node scripts/setup-env.mjs --skip-install-skills` 即可单独检查并补齐环境。
 
@@ -38,19 +40,14 @@
 
 首次安装推荐让 Agent 按 [INSTALL.md](INSTALL.md) 完成全部自检。
 
-### 方式 1：使用 `skills` CLI 安装
-```bash
-npx skills add lrj569/auto-website
-```
-
-### 方式 2：克隆仓库后一键安装到本机三端
+### 指定单个客户端安装（以 Codex 为例）
 ```bash
 git clone https://github.com/lrj569/auto-website.git
 cd auto-website
-node scripts/setup-env.mjs --target all
+node scripts/setup-env.mjs --target codex
 node scripts/doctor.mjs
 ```
-单端安装可将 `--target all` 换成 `--target claude`、`--target antigravity` 或 `--target codex`。
+Claude Code 使用 `--target claude`，反重力使用 `--target antigravity`。省略目标时会尝试识别当前会话，无法唯一识别时停止并提示指定客户端。
 
 ---
 
@@ -59,13 +56,13 @@ node scripts/doctor.mjs
 在已获取单包版本的仓库根目录运行以下命令。需要 Node.js 22.12.0+ 和 Git。
 
 ```bash
-node scripts/install.mjs --target all --migrate-legacy
-node scripts/doctor.mjs
+node scripts/install.mjs --target codex --migrate-legacy
+node scripts/doctor.mjs --target codex
 ```
 
 原已安装七入口用户和使用旧私有更新源的单入口用户都需从本公开仓库安装一次。如果个人配置中设置了旧的 `WEB_SKILLS_REPO`，移除该覆盖项以恢复默认公开来源。
 
-只迁移一个客户端时把 `all` 换成 `claude`、`antigravity` 或 `codex`。安装器先校验新的 `auto-website/`，再移除与七入口基线 `513a1d3` 文件完全匹配的旧目录。未识别的版本、带个人文件的目录和链接会保留并列出路径。重新打开会话后检查客户端实际加载的入口。首次迁移需要使用新版安装器，旧更新器依赖历史目录名称。
+示例只迁移 Codex。其他客户端请将安装和自检命令中的 `codex` 换成对应目标。安装器先校验新的 `auto-website/`，再移除与七入口基线 `513a1d3` 文件完全匹配的旧目录。未识别的版本、带个人文件的目录和链接会保留并列出路径。重新打开会话后检查客户端实际加载的入口。首次迁移需要使用新版安装器，旧更新器依赖历史目录名称。
 
 ### 日常调用与更新
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { validatePackage } from '../skills/auto-website/scripts/_lib/bundle.mjs';
+import { resolveTargets } from './install.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import os from 'node:os';
@@ -165,12 +166,18 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { values } = parseArgs({
     options: {
       json: { type: 'boolean', default: false },
+      target: { type: 'string' },
       'env-file': { type: 'string' },
     },
   });
 
   const report = runDoctor({ envFile: values['env-file'] || null });
-  process.exitCode = report.runtimeReady ? 0 : 1;
+  if (values.target !== undefined) {
+    const targets = resolveTargets(values.target);
+    report.installedTargets = Object.fromEntries(targets.map(name => [name, report.installedTargets[name]]));
+  }
+  const missingTarget = values.target !== undefined && Object.values(report.installedTargets).some(item => item.packageError);
+  process.exitCode = report.runtimeReady && !missingTarget ? 0 : 1;
   if (values.json) {
     console.log(JSON.stringify(report, null, 2));
   } else {
@@ -190,7 +197,7 @@ function printReport(report) {
     console.log(`   [${ready ? 'BUNDLED' : 'MISSING'}] ${name}`);
   }
 
-  console.log('\n3. 三端客户端安装状态:');
+  console.log('\n3. 客户端安装状态:');
   for (const [client, state] of Object.entries(report.installedTargets)) {
     const ok =
       !state.packageError && state.orchestratorInstalled &&
