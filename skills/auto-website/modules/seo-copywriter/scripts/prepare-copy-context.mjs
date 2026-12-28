@@ -236,7 +236,7 @@ export function buildCopyContext(projectDir, { outputPath = '' } = {}) {
   const planMarkdown = readFileSync(planPath, 'utf8');
   const planFm = parseFrontmatter(planMarkdown);
   const primaryKeyword = planFm.keyword || state?.keyword || slug;
-  const brandName = planFm.brand_name || state?.brandName || primaryKeyword;
+  const brandName = state?.brandName || planFm.brand_name || primaryKeyword;
   const keywordKind = planFm.keyword_kind || 'demand';
   const productType = planFm.product_type || 'other';
   const canonicalOrigin = state?.domain?.canonicalOrigin || `https://www.${slug}.com`;

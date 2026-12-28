@@ -222,7 +222,14 @@ export function runQualityGates({ reportText, planText, planFm, evidence, review
   return { errors, warnings, capStatus };
 }
 
-export function validateResearchAndPlan({ reportPath, planPath, evidencePath = null, reviewPath = null, requireReview = false }) {
+export function validateResearchAndPlan({
+  reportPath,
+  planPath,
+  evidencePath = null,
+  reviewPath = null,
+  expectedBrandName = null,
+  requireReview = false,
+}) {
   const errors = [];
   const warnings = [];
 
@@ -271,6 +278,15 @@ export function validateResearchAndPlan({ reportPath, planPath, evidencePath = n
     }
     if (planFm.planning_mode && planFm.planning_mode !== 'v1-three-page') {
       errors.push(`首期建站 planning_mode 必须为 "v1-three-page"，当前为 "${planFm.planning_mode}"`);
+    }
+    if (
+      expectedBrandName &&
+      planFm.brand_name &&
+      planFm.brand_name.trim().toLowerCase() !== String(expectedBrandName).trim().toLowerCase()
+    ) {
+      errors.push(
+        `规划报告 frontmatter 中的 brand_name ("${planFm.brand_name}") 与 site-state.json 的 brandName ("${expectedBrandName}") 不一致：严禁自行编造新品牌词，请直接沿用 site-state.json 中的 brandName。`
+      );
     }
   }
 
@@ -537,8 +553,11 @@ function resolveProjectDocs(projectDir) {
   const ws = path.join(path.resolve(projectDir), '.site-workspace');
   const statePath = path.join(ws, 'site-state.json');
   let slug = null;
+  let expectedBrandName = null;
   if (existsSync(statePath)) {
-    slug = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/, '')).slug;
+    const state = JSON.parse(readFileSync(statePath, 'utf8').replace(/^\uFEFF/, ''));
+    slug = state.slug;
+    expectedBrandName = state.brandName || null;
   } else if (existsSync(path.join(ws, 'specs'))) {
     const md = readdirSync(path.join(ws, 'specs')).find((f) => f.endsWith('-website-plan.md'));
     if (md) slug = md.replace(/-website-plan\.md$/, '');
@@ -551,6 +570,7 @@ function resolveProjectDocs(projectDir) {
     planPath: path.join(ws, 'specs', `${slug}-website-plan.md`),
     evidencePath: path.join(ws, 'research', 'serper-evidence.json'),
     reviewPath: path.join(ws, 'research', `${slug}-review.md`),
+    expectedBrandName,
   };
 }
 

@@ -7,6 +7,7 @@ import { parseArgs } from 'node:util';
 import { ensureWindowsPath, verifyWindowsLogin } from './windows-path.mjs';
 import { runDoctor } from './doctor.mjs';
 import { installSkills, resolveTargets } from './install.mjs';
+import { ensurePlaywrightCore } from '../skills/auto-website/modules/google-oauth/scripts/create-oauth-client.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
@@ -182,6 +183,11 @@ async function main() {
       const failed = Object.keys(verified.bundledCapabilities).filter(key => !verified.bundledCapabilities[key]);
       if (!verified.binaries.pillow.ok) failed.unshift('Pillow');
       throw new Error('运行环境验证失败：' + failed.join(', '));
+    }
+    try {
+      ensurePlaywrightCore({ autoInstall: true });
+    } catch (err) {
+      console.warn(`  [WARN] 预装 playwright-core 失败（首次配置 Google 登录时会自动重试）: ${err.message}`);
     }
   }
 

@@ -1,0 +1,467 @@
+#!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
+import { getUserWebSkillsDir } from '../../../scripts/_lib/runtime.mjs';
+import { inspectOAuthContext, saveGoogleClientId } from './save-client-id.mjs';
+
+const CLIENT_ID_RE = /\b\d+-[a-z0-9_-]+\.apps\.googleusercontent\.com\b/i;
+const GOOGLE_AUTH_HOST_RE = /(?:^|\.)accounts\.google\.com$/i;
+const CLOUD_CONSOLE_HOST_RE = /(?:^|\.)console\.cloud\.google\.com$/i;
+
+export function getToolsDir(homeDir = os.homedir()) {
+  const dir = path.join(getUserWebSkillsDir(homeDir), 'tools');
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function getChromeProfileDir(homeDir = os.homedir()) {
+  const dir = path.join(getUserWebSkillsDir(homeDir), 'chrome-oauth-profile');
+  mkdirSync(dir, { recursive: true });
+  return dir;
+}
+
+export function extractClientIdFromText(text) {
+  const match = String(text || '').match(CLIENT_ID_RE);
+  return match ? match[0] : null;
+}
+
+export function isGoogleSignInUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return GOOGLE_AUTH_HOST_RE.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function isCloudConsoleUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    return CLOUD_CONSOLE_HOST_RE.test(parsed.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export function resolveInstalledPlaywrightPath(homeDir = os.homedir()) {
+  const toolsDir = path.join(getUserWebSkillsDir(homeDir), 'tools');
+  const candidates = [
+    path.join(toolsDir, 'node_modules', 'playwright-core', 'index.js'),
+    path.join(toolsDir, 'node_modules', 'playwright-core', 'index.mjs'),
+  ];
+  for (const file of candidates) {
+    if (existsSync(file)) return file;
+  }
+  try {
+    const req = createRequire(import.meta.url);
+    return req.resolve('playwright-core');
+  } catch {
+    return null;
+  }
+}
+
+export function ensurePlaywrightCore({
+  homeDir = os.homedir(),
+  autoInstall = true,
+  execRunner = execFileSync,
+} = {}) {
+  const existing = resolveInstalledPlaywrightPath(homeDir);
+  if (existing) return existing;
+  if (!autoInstall) {
+    throw new Error(
+      '尚未安装 playwright-core。请运行 `node scripts/setup-env.mjs --skip-install-skills` 或在 ~/.web-skills/tools 中安装 playwright-core。'
+    );
+  }
+
+  const toolsDir = getToolsDir(homeDir);
+  const pkgPath = path.join(toolsDir, 'package.json');
+  if (!existsSync(pkgPath)) {
+    writeFileSync(
+      pkgPath,
+      JSON.stringify({ name: 'web-skills-tools', private: true, description: 'Local Playwright runtime for auto-website' }, null, 2) + '\n',
+      'utf8'
+    );
+  }
+
+  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  console.error('正在首次安装轻量 playwright-core（直接复用本机 Chrome，不下载浏览器）...');
+  execRunner(npmBin, ['install', '--no-audit', '--no-fund', 'playwright-core'], {
+    cwd: toolsDir,
+    env: {
+      ...process.env,
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+
+  const installed = resolveInstalledPlaywrightPath(homeDir);
+  if (!installed) {
+    throw new Error(`安装 playwright-core 后仍未找到模块入口 (${toolsDir})。`);
+  }
+  return installed;
+}
+
+async function defaultPlaywrightLoader({ homeDir = os.homedir(), autoInstall = true } = {}) {
+  const entry = ensurePlaywrightCore({ homeDir, autoInstall });
+  return import(pathToFileURL(entry).href);
+}
+
+async function waitForCloudConsoleLogin(page, { loginTimeoutMs = 300_000, pollMs = 1500, onLoginPrompt = null } = {}) {
+  const deadline = Date.now() + loginTimeoutMs;
+  let prompted = false;
+
+  while (Date.now() < deadline) {
+    const currentUrl = page.url();
+    if (isGoogleSignInUrl(currentUrl)) {
+      if (!prompted) {
+        prompted = true;
+        const msg =
+          '请在弹出的 Chrome 窗口中登录 Google 账号并完成两步验证（完成后请不要关闭窗口，脚本会自动继续创建 OAuth 客户端）...';
+        console.error(msg);
+        if (typeof onLoginPrompt === 'function') onLoginPrompt(msg);
+      }
+      await page.waitForTimeout(pollMs);
+      continue;
+    }
+
+    if (isCloudConsoleUrl(currentUrl)) {
+      const bodyText = await page.locator('body').innerText().catch(() => '');
+      // Wait past Google Cloud splash spinner or account chooser interstitial
+      if (/Create client|Application type|Authorized JavaScript origins|Clients|Web application/i.test(bodyText)) {
+        return { promptedLogin: prompted, url: currentUrl };
+      }
+    }
+
+    await page.waitForTimeout(pollMs);
+  }
+
+  throw new Error(
+    `等待 Google 账号登录超时（${Math.round(loginTimeoutMs / 1000)} 秒）。请在弹出窗口完成登录后重新运行本脚本。`
+  );
+}
+
+async function tryReuseMatchingClient(page, ctx) {
+  const listUrl = ctx.consoleUrl;
+  if (!page.url().includes('/auth/clients')) {
+    await page.goto(listUrl, { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(2000);
+  }
+
+  const candidateLink = page.locator('a', { hasText: ctx.primaryKeyword }).first();
+  const visible = await candidateLink.isVisible().catch(() => false);
+  if (!visible) return null;
+
+  await candidateLink.click();
+  await page.waitForTimeout(2500);
+
+  const pageText = await page.locator('body').innerText().catch(() => '');
+  const clientId = extractClientIdFromText(pageText);
+  if (!clientId) return null;
+
+  // Verify origin ownership: only reuse if this client already contains canonicalOrigin
+  const inputValues = await page
+    .locator('input')
+    .evaluateAll((els) => els.map((el) => String(el.value || '').trim()).filter(Boolean))
+    .catch(() => []);
+  const allValues = new Set([...inputValues, ...pageText.split(/\s+/)]);
+
+  if (allValues.has(ctx.canonicalOrigin)) {
+    return { clientId, reused: true };
+  }
+
+  // Never overwrite a client belonging to a different production domain
+  return null;
+}
+
+async function selectWebApplicationType(page) {
+  // Try standard combobox / mat-select / button triggers used by Google Auth Platform
+  const triggerCandidates = [
+    page.getByRole('combobox', { name: /Application type/i }).first(),
+    page.locator('mat-select').first(),
+    page.locator('[aria-label*="Application type" i]').first(),
+    page.locator('[role="listbox"]').first(),
+  ];
+
+  let opened = false;
+  for (const trigger of triggerCandidates) {
+    if (await trigger.isVisible().catch(() => false)) {
+      await trigger.click();
+      opened = true;
+      break;
+    }
+  }
+  if (!opened) {
+    throw new Error('未能在 Google Auth Platform 创建页面定位「Application type」下拉框。');
+  }
+
+  await page.waitForTimeout(500);
+  const optionCandidates = [
+    page.getByRole('option', { name: /^Web application$/i }).first(),
+    page.locator('mat-option', { hasText: /Web application/i }).first(),
+    page.getByText(/^Web application$/i).first(),
+  ];
+
+  for (const option of optionCandidates) {
+    if (await option.isVisible().catch(() => false)) {
+      await option.click();
+      await page.waitForTimeout(800);
+      return;
+    }
+  }
+  throw new Error('未能选择「Web application」客户端类型。');
+}
+
+async function fillClientName(page, clientName) {
+  const nameCandidates = [
+    page.getByRole('textbox', { name: /^Name/i }).first(),
+    page.locator('input[aria-label*="Name" i]').first(),
+    page.locator('input[formcontrolname="displayName"], input[name="displayName"]').first(),
+  ];
+
+  for (const input of nameCandidates) {
+    if (await input.isVisible().catch(() => false)) {
+      await input.fill('');
+      await input.fill(clientName);
+      return;
+    }
+  }
+  throw new Error('未能在创建表单中定位「Name」输入框。');
+}
+
+async function addAuthorizedJavaScriptOrigins(page, origins) {
+  // Locate the Authorized JavaScript origins section so we never click Add URI inside Redirect URIs
+  const section = page
+    .locator('section, div, form')
+    .filter({ hasText: /Authorized JavaScript origins/i })
+    .filter({ has: page.getByRole('button', { name: /Add URI/i }) })
+    .last();
+
+  const addButton = (await section.isVisible().catch(() => false))
+    ? section.getByRole('button', { name: /Add URI/i }).first()
+    : page.getByRole('button', { name: /Add URI/i }).first();
+
+  for (let i = 0; i < origins.length; i += 1) {
+    await addButton.click();
+    await page.waitForTimeout(300);
+
+    const uriInputs = (await section.isVisible().catch(() => false))
+      ? section.locator('input[type="url"], input[type="text"], input:not([type])')
+      : page.locator('input[aria-label*="URI" i], input[placeholder*="https://" i]');
+
+    const count = await uriInputs.count();
+    if (count === 0) {
+      throw new Error(`点击 Add URI 后未找到第 ${i + 1} 个 Origin 输入框 (${origins[i]})。`);
+    }
+    const targetInput = uriInputs.nth(Math.min(i, count - 1));
+    await targetInput.fill(origins[i]);
+  }
+}
+
+async function submitAndExtractClientId(page, { timeoutMs = 45_000 } = {}) {
+  const createBtn = page.getByRole('button', { name: /^Create$/i }).last();
+  if (!(await createBtn.isVisible().catch(() => false))) {
+    throw new Error('未找到表单提交按钮「Create」。');
+  }
+  await createBtn.click();
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const text = await page.locator('body').innerText().catch(() => '');
+    const found = extractClientIdFromText(text);
+    if (found) return found;
+
+    // Also inspect input values in the OAuth client created modal
+    const vals = await page
+      .locator('input, textarea')
+      .evaluateAll((els) => els.map((el) => String(el.value || '')).join(' '))
+      .catch(() => '');
+    const fromVal = extractClientIdFromText(vals);
+    if (fromVal) return fromVal;
+
+    await page.waitForTimeout(1000);
+  }
+
+  throw new Error('提交创建后未在页面中检测到生成的 *.apps.googleusercontent.com Client ID。');
+}
+
+export async function createOrReuseOAuthClient({
+  projectDir,
+  envFile = null,
+  homeDir = os.homedir(),
+  replace = false,
+  loginOnly = false,
+  autoInstall = true,
+  loginTimeoutMs = 300_000,
+  skipGitCheck = false,
+  playwrightLoader = defaultPlaywrightLoader,
+  contextLauncher = null,
+  saveClientIdFn = saveGoogleClientId,
+  onLoginPrompt = null,
+} = {}) {
+  const resolvedProject = path.resolve(projectDir);
+  const ctx = inspectOAuthContext({ projectDir: resolvedProject, envFile, homeDir });
+
+  if (!loginOnly && !replace && ctx.existingClientId && CLIENT_ID_RE.test(ctx.existingClientId)) {
+    const saved = saveClientIdFn({
+      projectDir: resolvedProject,
+      clientId: ctx.existingClientId,
+      replace: false,
+      skipGitCheck,
+    });
+    return {
+      ok: true,
+      reusedLocalEnv: true,
+      reusedRemoteClient: false,
+      promptedLogin: false,
+      clientId: ctx.existingClientId,
+      canonicalOrigin: ctx.canonicalOrigin,
+      authorizedJavaScriptOrigins: ctx.authorizedJavaScriptOrigins,
+      profileDir: getChromeProfileDir(homeDir),
+      saved,
+    };
+  }
+
+  if (!ctx.gcpProjectId) {
+    throw new Error('缺少 GCP_OAUTH_PROJECT_ID：请在 ~/.web-skills/.env 中配置 Google Cloud 项目 ID。');
+  }
+
+  const profileDir = getChromeProfileDir(homeDir);
+  let context;
+  if (typeof contextLauncher === 'function') {
+    context = await contextLauncher({ profileDir, ctx });
+  } else {
+    const pw = await playwrightLoader({ homeDir, autoInstall });
+    const chromium = pw.chromium || pw.default?.chromium;
+    if (!chromium) throw new Error('未能从 playwright-core 加载 chromium 驱动。');
+    context = await chromium.launchPersistentContext(profileDir, {
+      channel: 'chrome',
+      headless: false,
+      viewport: null,
+      ignoreDefaultArgs: ['--enable-automation'],
+      args: [
+        '--disable-blink-features=AutomationControlled',
+        '--no-first-run',
+        '--no-default-browser-check',
+      ],
+    });
+  }
+
+  try {
+    const page = context.pages()[0] || (await context.newPage());
+    const targetUrl = loginOnly
+      ? ctx.consoleUrl
+      : `https://console.cloud.google.com/auth/clients?project=${encodeURIComponent(ctx.gcpProjectId)}`;
+    await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
+
+    const { promptedLogin } = await waitForCloudConsoleLogin(page, {
+      loginTimeoutMs,
+      onLoginPrompt,
+    });
+
+    if (loginOnly) {
+      return {
+        ok: true,
+        loginOnly: true,
+        promptedLogin,
+        profileDir,
+        consoleUrl: ctx.consoleUrl,
+      };
+    }
+
+    // 1. Try reusing an existing client uniquely bound to canonicalOrigin
+    const existingMatch = await tryReuseMatchingClient(page, ctx);
+    let clientId = existingMatch?.clientId || null;
+    const reusedRemoteClient = Boolean(existingMatch?.reused);
+
+    // 2. Otherwise create a fresh Web application client directly
+    if (!clientId) {
+      const createUrl = `https://console.cloud.google.com/auth/clients/create?project=${encodeURIComponent(ctx.gcpProjectId)}`;
+      await page.goto(createUrl, { waitUntil: 'domcontentloaded' });
+      await page.waitForTimeout(2000);
+
+      await selectWebApplicationType(page);
+      await fillClientName(page, ctx.primaryKeyword);
+      await addAuthorizedJavaScriptOrigins(page, ctx.authorizedJavaScriptOrigins);
+      clientId = await submitAndExtractClientId(page);
+    }
+
+    const saved = saveClientIdFn({
+      projectDir: resolvedProject,
+      clientId,
+      replace,
+      skipGitCheck,
+    });
+
+    return {
+      ok: true,
+      reusedLocalEnv: false,
+      reusedRemoteClient,
+      promptedLogin,
+      clientId,
+      primaryKeyword: ctx.primaryKeyword,
+      canonicalOrigin: ctx.canonicalOrigin,
+      authorizedJavaScriptOrigins: ctx.authorizedJavaScriptOrigins,
+      profileDir,
+      saved,
+    };
+  } finally {
+    if (context && typeof context.close === 'function') {
+      await context.close().catch(() => {});
+    }
+  }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const { values } = parseArgs({
+    options: {
+      project: { type: 'string' },
+      'env-file': { type: 'string' },
+      replace: { type: 'boolean', default: false },
+      'login-only': { type: 'boolean', default: false },
+      'login-timeout-ms': { type: 'string' },
+      'no-auto-install': { type: 'boolean', default: false },
+      json: { type: 'boolean', default: false },
+    },
+  });
+
+  if (!values.project) {
+    console.error('用法: create-oauth-client.mjs --project <目标站点目录> [--replace] [--login-only] [--json]');
+    process.exit(1);
+  }
+
+  try {
+    const result = await createOrReuseOAuthClient({
+      projectDir: values.project,
+      envFile: values['env-file'] || null,
+      replace: values.replace,
+      loginOnly: values['login-only'],
+      autoInstall: !values['no-auto-install'],
+      loginTimeoutMs: values['login-timeout-ms'] ? Number(values['login-timeout-ms']) : 300_000,
+    });
+
+    if (values.json) {
+      console.log(JSON.stringify(result, null, 2));
+    } else if (result.loginOnly) {
+      console.log(`✅ Google Cloud 登录态已持久化保存至: ${result.profileDir}`);
+    } else {
+      console.log('=== Google Web OAuth Client 配置完成 ===');
+      console.log(`  Client ID: ${result.clientId}`);
+      console.log(`  来源模式:  ${result.reusedLocalEnv ? '复用本地 .env' : result.reusedRemoteClient ? '复用已有同域客户端' : 'Chrome 自动新建'}`);
+      console.log(`  正式域名:  ${result.canonicalOrigin}`);
+      console.log(`  已写入:    ${result.saved?.envPath || '<target>/.env'}`);
+    }
+  } catch (err) {
+    if (values.json) {
+      console.log(JSON.stringify({ ok: false, error: err.message }, null, 2));
+    } else {
+      console.error(`❌ Google OAuth 自动配置失败: ${err.message}`);
+    }
+    process.exit(1);
+  }
+}

@@ -90,7 +90,7 @@ last_updated: "YYYY-MM-DD"
 # <Brand Name> 网站 SEO 与内容架构规划报告
 
 ## 1. 定位、命名与 Top 3 卖点
-- **标准写法**：品牌 `<Brand Name>` / 模型 `<Canonical Model Spelling>` / 域名 `<https://...>`
+- **标准写法**：站点名 `<Brand Name>`（严格沿用 `.site-workspace/site-state.json` 中的 `brandName`，严禁自行编造新品牌词）/ 模型 `<Canonical Model Spelling>` / 域名 `<https://...>`
 - **非官方声明**：本站为独立第三方平台，not affiliated with `<Model Owner>`；Title / H1 不使用 Official 字样
 - **平台事实**：导出无水印；3 档一次性积分包（`200/$9.90`、`650/$29.90`、`1,200/$49.90`，积分永不过期）
 - **品类**：`<demand|model|mixed>` / `<video|image|audio|text|other>`（英文品类词 `<...>`）

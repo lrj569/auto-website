@@ -23,7 +23,7 @@ const required = [
     'astro-ui/extract-copy-payload.mjs', 'astro-ui/select-design-system.mjs', 'astro-ui/validate-ui-delivery.mjs',
     'media-asset/compress-media.py', 'media-asset/configure-brand-share.py', 'media-asset/extract-decorative-png.py',
     'media-asset/run-media-batch.mjs', 'media-asset/validate-media-plan.mjs',
-    'google-oauth/save-client-id.mjs', 'site-deployer/deploy-site.mjs', 'site-deployer/cloudflare-dns.mjs',
+    'google-oauth/create-oauth-client.mjs', 'google-oauth/save-client-id.mjs', 'site-deployer/deploy-site.mjs', 'site-deployer/cloudflare-dns.mjs',
     'site-deployer/github-vercel-ssl.mjs', 'site-deployer/google-services.mjs',
   ].map(file => 'modules/' + file.replace('/', '/scripts/')),
   ...['astro', 'colors', 'landing', 'motion', 'styles', 'typography', 'ui-reasoning', 'ux-guidelines']

@@ -1,5 +1,8 @@
 #!/usr/bin/env node
 import { validatePackage } from '../skills/auto-website/scripts/_lib/bundle.mjs';
+import {
+  resolveInstalledPlaywrightPath,
+} from '../skills/auto-website/modules/google-oauth/scripts/create-oauth-client.mjs';
 import { resolveTargets } from './install.mjs';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -11,6 +14,7 @@ import {
   COMPANION_SKILLS,
   findCompanionSkill,
   getAgentSkillTargets,
+  getUserWebSkillsDir,
   loadWebSkillsEnv,
   resolveMediaApiConfig,
 } from '../src/lib/runtime.mjs';
@@ -150,12 +154,20 @@ export function runDoctor({ cwd = process.cwd(), envFile = null, homeDir = os.ho
     ])
   );
 
+  const playwrightCorePath = resolveInstalledPlaywrightPath(homeDir);
+  const oauthBrowserAutomation = {
+    playwrightCore: Boolean(playwrightCorePath),
+    playwrightCorePath,
+    profileDir: path.join(getUserWebSkillsDir(homeDir), 'chrome-oauth-profile'),
+  };
+
   return {
     runtimeReady: Object.values(binaries).every(info => info.ok) && Object.values(bundledCapabilities).every(Boolean),
     platform: `${process.platform}-${process.arch}`,
     loadedEnvFiles: loadedFiles,
     binaries,
     bundledCapabilities,
+    oauthBrowserAutomation,
     companions,
     installedTargets,
     stageCredentials,
@@ -196,6 +208,9 @@ function printReport(report) {
   for (const [name, ready] of Object.entries(report.bundledCapabilities)) {
     console.log(`   [${ready ? 'BUNDLED' : 'MISSING'}] ${name}`);
   }
+  console.log(
+    `   [${report.oauthBrowserAutomation?.playwrightCore ? 'READY' : 'AUTO-INSTALL-ON-FIRST-USE'}] playwright-core (Google OAuth Chrome 自动化)`
+  );
 
   console.log('\n3. 客户端安装状态:');
   for (const [client, state] of Object.entries(report.installedTargets)) {
