@@ -88,9 +88,13 @@ export function ensurePlaywrightCore({
     );
   }
 
-  const npmBin = process.platform === 'win32' ? 'npm.cmd' : 'npm';
   console.error('正在首次安装轻量 playwright-core（直接复用本机 Chrome，不下载浏览器）...');
-  execRunner(npmBin, ['install', '--no-audit', '--no-fund', 'playwright-core'], {
+  const installBin = process.platform === 'win32' ? (process.env.ComSpec || 'cmd.exe') : 'npm';
+  const installArgs =
+    process.platform === 'win32'
+      ? ['/d', '/s', '/c', 'npm.cmd install --no-audit --no-fund playwright-core']
+      : ['install', '--no-audit', '--no-fund', 'playwright-core'];
+  execRunner(installBin, installArgs, {
     cwd: toolsDir,
     env: {
       ...process.env,
