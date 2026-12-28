@@ -1,1 +1,2 @@
 skills/auto-website/** text=auto eol=lf
+scripts/*.sh text eol=lf

@@ -17,7 +17,13 @@
 需要 Node.js 22.12.0 或更高版本、npm 和 Git。仅补齐缺失或不满足版本的工具。
 
 - Windows 优先使用 WinGet，安装包为 `OpenJS.NodeJS.LTS` 和 `Git.Git`。
-- macOS 检查 Xcode Command Line Tools。有 Homebrew 时使用 `brew install node`、`brew install git`。根据 Homebrew 安装提示配置登录 Shell 的 `brew shellenv`。后续自动安装 Python 和 FFmpeg 也用到 Homebrew。
+- macOS 在系统终端执行下方引导。脚本用系统自带的 Bash 和 curl，识别已有 Homebrew 或调用官方安装器，补齐 Node.js、npm 和 Git，并把 Homebrew 的 `shellenv` 写入当前用户的 zsh 或 bash 登录配置。系统提示安装 Command Line Tools 时，完成授权后重新运行。已在仓库根目录时可直接运行 `/bin/bash scripts/setup-macos.sh`。
+
+```bash
+bootstrap="$(mktemp)" && /usr/bin/curl -fsSL https://raw.githubusercontent.com/lrj569/auto-website/main/scripts/setup-macos.sh -o "$bootstrap" && /bin/bash "$bootstrap"
+```
+
+  成功后打开新的登录终端继续第 3 步。若 Agent 的终端不继承登录环境，使用 `/bin/zsh -lc` 或 `/bin/bash -lc` 运行后续命令。
 - Linux 优先使用发行版包管理器。包管理器缺失或提供的版本过低时，使用软件官方安装方式。
 - 遇到系统权限、登录或交互式安装授权时，告诉用户具体需要确认的操作。完成授权后继续。
 

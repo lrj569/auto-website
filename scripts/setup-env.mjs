@@ -103,6 +103,12 @@ async function main() {
   }
   console.log('=== 1. 检查基础运行环境（Node / Git / Python / FFmpeg） ===');
   const windows = process.platform === 'win32';
+  if (process.platform === 'darwin' && !values['dry-run']) {
+    const prefix = execFileSync('/bin/bash', [path.join(__dirname, 'setup-macos.sh'), '--print-prefix'], {
+      encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'],
+    }).trim();
+    process.env.PATH = [path.join(prefix, 'bin'), path.join(prefix, 'sbin'), process.env.PATH].join(':');
+  }
   if (windows) {
     const initial = ensureWindowsPath({ dryRun: true });
     process.env.PATH = [...initial.added, initial.loginPath, process.env.PATH].filter(Boolean).join(';');

@@ -45,6 +45,13 @@ export function runDoctor({ cwd = process.cwd(), envFile = null, homeDir = os.ho
     ffmpeg: checkBinary(['ffmpeg'], ['-version']),
     ffprobe: checkBinary(['ffprobe'], ['-version']),
   };
+  if (process.platform === 'darwin' && binaries.python.ok) {
+    // The CLT shim may resolve successfully before a usable Homebrew Python exists.
+    const interpreter = checkBinary([python], ['-c', 'import sys; print(sys.executable)']);
+    if (!interpreter.ok || (!binaries.pillow.ok && /^\/(usr\/bin|Library\/Developer|Applications\/Xcode)/.test(interpreter.version))) {
+      binaries.python.ok = false;
+    }
+  }
 
   const { env, loadedFiles } = loadWebSkillsEnv({ cwd, envFile, homeDir });
   const mediaApi = resolveMediaApiConfig(env);

@@ -31,7 +31,7 @@
 ### 系统准备与复查
 
 - **Windows** 安装脚本检查系统和当前用户的永久 PATH，只为缺失的 Node.js、npm、Git、Python、FFmpeg 和 FFprobe 补充当前用户目录。临时目录和当前虚拟环境不会作为新增来源。检查结果以重新读取的永久 PATH 为准。可用 `node scripts/setup-env.mjs --target codex --dry-run` 只预览。已开着的客户端需重新登录 Windows 或重启后再验证。
-- **macOS** 首次使用先准备 Xcode Command Line Tools 和 Homebrew。使用 Homebrew 的默认 Python、Pillow 和 FFmpeg。按 [Homebrew 安装说明](https://docs.brew.sh/Installation) 完成登录 Shell 配置。打开新终端和实际使用的 AI 客户端，分别运行 `node scripts/doctor.mjs`。若图形客户端找不到 brew，可从已配置好的终端启动它。
+- **macOS** 首次安装由 Agent 按 [安装指南](INSTALL.md) 使用系统 Bash 引导 Homebrew，补齐 Node.js 和 Git。若系统弹出 Command Line Tools 安装或管理员授权窗口，请按提示确认。脚本自动检测并补充 zsh 或 bash 登录配置，重复执行会复用已有配置。新登录终端中用 `node scripts/doctor.mjs --target codex` 验证（替换成当前客户端）。图形客户端若未继承终端环境，可从已配置好的登录终端启动。
 - **已安装的同事** 在最新版分发仓库目录执行 `node scripts/setup-env.mjs --skip-install-skills` 即可单独检查并补齐环境。
 
 ## 二、手动安装 Skills（开发者可选方式）
