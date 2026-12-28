@@ -87,9 +87,9 @@ export function verifyWindowsLogin(loginPath) {
   // executable even when it is absent from the next session's PATH.
   powershell(String.raw`
     $env:Path = $env:WS_LOGIN_PATH
-    $version = & (Get-Command node.exe -CommandType Application).Source -p 'process.versions.node'
+    $version = & (Get-Command node.exe -CommandType Application | Select-Object -First 1).Source -p 'process.versions.node'
     if ($LASTEXITCODE -ne 0 -or [version]$version -lt [version]'22.12.0') { throw 'Node.js 22.12.0+ required on login PATH' }
-    & (Get-Command npm.cmd -CommandType Application).Source --version
+    & (Get-Command npm.cmd -CommandType Application | Select-Object -First 1).Source --version
     if ($LASTEXITCODE -ne 0) { throw 'npm failed on login PATH' }
   `, { WS_LOGIN_PATH: loginPath });
 }
