@@ -23,6 +23,20 @@ function gitHasOutput(projectRoot, args) {
   }
 }
 
+export function buildCloudConsoleUrl(
+  pathname = '/auth/clients',
+  { projectId = '', accountEmail = '', hl = 'en' } = {}
+) {
+  const url = new URL(pathname, 'https://console.cloud.google.com');
+  const trimmedProject = String(projectId || '').trim();
+  const trimmedEmail = String(accountEmail || '').trim();
+  const trimmedHl = String(hl || '').trim();
+  if (trimmedProject) url.searchParams.set('project', trimmedProject);
+  if (trimmedEmail) url.searchParams.set('authuser', trimmedEmail);
+  if (trimmedHl) url.searchParams.set('hl', trimmedHl);
+  return url.toString();
+}
+
 export function inspectOAuthContext({ projectDir, envFile = null, homeDir = undefined }) {
   const root = path.resolve(projectDir);
   const statePath = path.join(root, '.site-workspace', 'site-state.json');
@@ -44,9 +58,11 @@ export function inspectOAuthContext({ projectDir, envFile = null, homeDir = unde
   const canonicalOrigin = (state?.domain?.canonicalOrigin || siteJson?.canonicalUrl || '').trim();
   const gcpProjectId = (env.GCP_OAUTH_PROJECT_ID || '').trim();
   const gcpAccountEmail = (env.GCP_OAUTH_ACCOUNT_EMAIL || '').trim();
-  const consoleUrl = gcpProjectId
-    ? `https://console.cloud.google.com/auth/clients?project=${encodeURIComponent(gcpProjectId)}`
-    : 'https://console.cloud.google.com/auth/clients';
+  const consoleUrl = buildCloudConsoleUrl('/auth/clients', {
+    projectId: gcpProjectId,
+    accountEmail: gcpAccountEmail,
+    hl: 'en',
+  });
 
   return {
     projectRoot: root,

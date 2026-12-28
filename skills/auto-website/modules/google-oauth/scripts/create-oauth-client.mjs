@@ -7,11 +7,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { getUserWebSkillsDir } from '../../../scripts/_lib/runtime.mjs';
-import { inspectOAuthContext, saveGoogleClientId } from './save-client-id.mjs';
+import { buildCloudConsoleUrl, inspectOAuthContext, saveGoogleClientId } from './save-client-id.mjs';
 
 const CLIENT_ID_RE = /\b\d+-[a-z0-9_-]+\.apps\.googleusercontent\.com\b/i;
 const GOOGLE_AUTH_HOST_RE = /(?:^|\.)accounts\.google\.com$/i;
 const CLOUD_CONSOLE_HOST_RE = /(?:^|\.)console\.cloud\.google\.com$/i;
+const MFA_ENFORCEMENT_RE =
+  /无法访问\s*Google\s*Cloud|强制执行两步验证|启用\s*MFA|Unable to access\s*Google\s*Cloud|enforce\s*2-Step Verification|Enable\s*MFA|requires\s*2-Step Verification/i;
 
 export function getToolsDir(homeDir = os.homedir()) {
   const dir = path.join(getUserWebSkillsDir(homeDir), 'tools');
@@ -46,6 +48,10 @@ export function isCloudConsoleUrl(rawUrl) {
   } catch {
     return false;
   }
+}
+
+export function isMfaEnforcementText(text) {
+  return MFA_ENFORCEMENT_RE.test(String(text || ''));
 }
 
 export function resolveInstalledPlaywrightPath(homeDir = os.homedir()) {
@@ -116,15 +122,22 @@ async function defaultPlaywrightLoader({ homeDir = os.homedir(), autoInstall = t
   return import(pathToFileURL(entry).href);
 }
 
-async function waitForCloudConsoleLogin(page, { loginTimeoutMs = 300_000, pollMs = 1500, onLoginPrompt = null } = {}) {
+async function waitForCloudConsoleLogin(
+  page,
+  { loginTimeoutMs = 300_000, pollMs = 1500, onLoginPrompt = null, onMfaPrompt = null } = {}
+) {
   const deadline = Date.now() + loginTimeoutMs;
   let prompted = false;
+  let promptedMfa = false;
 
   while (Date.now() < deadline) {
     const currentUrl = page.url();
     if (isGoogleSignInUrl(currentUrl)) {
       if (!prompted) {
         prompted = true;
+        if (typeof page.bringToFront === 'function') {
+          await page.bringToFront().catch(() => {});
+        }
         const msg =
           '请在弹出的 Chrome 窗口中登录 Google 账号并完成两步验证（完成后请不要关闭窗口，脚本会自动继续创建 OAuth 客户端）...';
         console.error(msg);
@@ -136,13 +149,34 @@ async function waitForCloudConsoleLogin(page, { loginTimeoutMs = 300_000, pollMs
 
     if (isCloudConsoleUrl(currentUrl)) {
       const bodyText = await page.locator('body').innerText().catch(() => '');
+      if (isMfaEnforcementText(bodyText)) {
+        if (!promptedMfa) {
+          promptedMfa = true;
+          if (typeof page.bringToFront === 'function') {
+            await page.bringToFront().catch(() => {});
+          }
+          const msg =
+            '检测到当前 Google 账号尚未开启两步验证 (2SV/MFA)，暂时被 Google Cloud 拦截。请在弹出的 Chrome 窗口中点击「Enable MFA / 启用 MFA」完成配置，待生效后刷新页面（请勿关闭窗口），脚本会自动继续创建 OAuth 客户端...';
+          console.error(msg);
+          if (typeof onMfaPrompt === 'function') onMfaPrompt(msg);
+        }
+        await page.waitForTimeout(pollMs);
+        continue;
+      }
+
       // Wait past Google Cloud splash spinner or account chooser interstitial
       if (/Create client|Application type|Authorized JavaScript origins|Clients|Web application/i.test(bodyText)) {
-        return { promptedLogin: prompted, url: currentUrl };
+        return { promptedLogin: prompted, promptedMfa, url: currentUrl };
       }
     }
 
     await page.waitForTimeout(pollMs);
+  }
+
+  if (promptedMfa) {
+    throw new Error(
+      `等待配置两步验证 (2SV/MFA) 并进入 Google Cloud Console 超时（${Math.round(loginTimeoutMs / 1000)} 秒）。请在完成 MFA 配置并生效后重新运行本脚本。`
+    );
   }
 
   throw new Error(
@@ -307,6 +341,7 @@ export async function createOrReuseOAuthClient({
   contextLauncher = null,
   saveClientIdFn = saveGoogleClientId,
   onLoginPrompt = null,
+  onMfaPrompt = null,
 } = {}) {
   const resolvedProject = path.resolve(projectDir);
   const ctx = inspectOAuthContext({ projectDir: resolvedProject, envFile, homeDir });
@@ -323,6 +358,7 @@ export async function createOrReuseOAuthClient({
       reusedLocalEnv: true,
       reusedRemoteClient: false,
       promptedLogin: false,
+      promptedMfa: false,
       clientId: ctx.existingClientId,
       canonicalOrigin: ctx.canonicalOrigin,
       authorizedJavaScriptOrigins: ctx.authorizedJavaScriptOrigins,
@@ -358,14 +394,16 @@ export async function createOrReuseOAuthClient({
 
   try {
     const page = context.pages()[0] || (await context.newPage());
-    const targetUrl = loginOnly
-      ? ctx.consoleUrl
-      : `https://console.cloud.google.com/auth/clients?project=${encodeURIComponent(ctx.gcpProjectId)}`;
+    const targetUrl = ctx.consoleUrl;
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
+    if (typeof page.bringToFront === 'function') {
+      await page.bringToFront().catch(() => {});
+    }
 
-    const { promptedLogin } = await waitForCloudConsoleLogin(page, {
+    const { promptedLogin, promptedMfa } = await waitForCloudConsoleLogin(page, {
       loginTimeoutMs,
       onLoginPrompt,
+      onMfaPrompt,
     });
 
     if (loginOnly) {
@@ -373,6 +411,7 @@ export async function createOrReuseOAuthClient({
         ok: true,
         loginOnly: true,
         promptedLogin,
+        promptedMfa,
         profileDir,
         consoleUrl: ctx.consoleUrl,
       };
@@ -385,7 +424,11 @@ export async function createOrReuseOAuthClient({
 
     // 2. Otherwise create a fresh Web application client directly
     if (!clientId) {
-      const createUrl = `https://console.cloud.google.com/auth/clients/create?project=${encodeURIComponent(ctx.gcpProjectId)}`;
+      const createUrl = buildCloudConsoleUrl('/auth/clients/create', {
+        projectId: ctx.gcpProjectId,
+        accountEmail: ctx.gcpAccountEmail,
+        hl: 'en',
+      });
       await page.goto(createUrl, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(2000);
 
@@ -407,6 +450,7 @@ export async function createOrReuseOAuthClient({
       reusedLocalEnv: false,
       reusedRemoteClient,
       promptedLogin,
+      promptedMfa,
       clientId,
       primaryKeyword: ctx.primaryKeyword,
       canonicalOrigin: ctx.canonicalOrigin,

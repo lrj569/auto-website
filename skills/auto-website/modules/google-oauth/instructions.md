@@ -10,6 +10,8 @@ Locate the directory containing this `instructions.md` (`<module-dir>`) and run 
 
 Run the bundled Playwright script directly — it launches the user's installed Google Chrome (`channel: 'chrome'`) with a persistent profile at `~/.web-skills/chrome-oauth-profile` (avoiding client browser-tool auto-approval blocks and avoiding Chromium downloads):
 
+> **Important (Desktop GUI & Network Required)**: This script needs live network access, read/write access to `~/.web-skills/`, and a **visible desktop Chrome window** for Google Sign-In / 2FA. Always run it **outside any restricted/sandboxed shell** (with full host desktop & network permissions). Running it inside a sandboxed shell on Windows causes Chrome to launch without a visible desktop window (`MainWindowHandle = 0`) and hang silently waiting for login.
+
 ```bash
 node "<module-dir>/scripts/create-oauth-client.mjs" --project "<target-project>"
 ```
@@ -18,8 +20,9 @@ What this script does automatically:
 1. Inspects `.site-workspace/site-state.json`, `configs/generated-site.json`, and `~/.web-skills/.env` (`GCP_OAUTH_PROJECT_ID`, `GCP_OAUTH_ACCOUNT_EMAIL`).
 2. If `<target-project>/.env` already contains a valid `PUBLIC_GOOGLE_CLIENT_ID` (and `--replace` was not passed), reuses it without opening Chrome.
 3. Ensures lightweight `playwright-core` is installed in `~/.web-skills/tools/` (with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`) on first run.
-4. Opens real Google Chrome directly to `https://console.cloud.google.com/auth/clients?project=<gcpProjectId>`:
+4. Opens real Google Chrome directly to `https://console.cloud.google.com/auth/clients?project=<gcpProjectId>&authuser=<gcpAccountEmail>&hl=en` (forcing English UI via `hl=en` and targeting `GCP_OAUTH_ACCOUNT_EMAIL` when configured):
    - **First run or expired session**: Chrome opens on Google Sign-In / 2FA. Tell the user clearly in Chinese: *「请在弹出的 Chrome 窗口中登录 Google 账号并完成两步验证，完成后不要关闭窗口，脚本会自动继续创建客户端。」* The script waits up to 5 minutes (`--login-timeout-ms` configurable) and automatically takes over as soon as Google Cloud Console loads.
+   - **Google Cloud MFA/2SV enforcement screen**: If the account has not enabled 2-Step Verification yet and Google Cloud displays the MFA blocker page, the script does **not** abort — it prompts the user to click **Enable MFA / 启用 MFA**, configure 2SV, and refresh the page (without closing Chrome), then automatically resumes once Console access is unlocked.
    - **Subsequent runs**: The saved Chrome profile signs in automatically with zero user clicks.
 5. Checks whether an existing **Web application** client uniquely matches `<canonicalOrigin>` (never overwrites a client belonging to another domain); otherwise creates a new **Web application** client with:
    - **Name**: exact `primaryKeyword` (preserving original casing and spaces)
