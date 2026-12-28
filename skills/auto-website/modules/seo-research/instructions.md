@@ -1,0 +1,98 @@
+# SEO Research & Website Strategist
+
+Turn a **model keyword** (or demand keyword) plus optional competitor URL into two Chinese deliverables in `<target-project>/.site-workspace/`:
+
+1. `research/<slug>-serp-report.md` — SERP & market research report (every conclusion cites `[S#]`)
+2. `specs/<slug>-website-plan.md` — website SEO & content architecture plan
+
+Internal docs are written in Chinese (keep exact English keywords, model names, URLs, routes). Customer-facing copy downstream is natural American English.
+
+---
+
+## Ground Rules (single source — references do not repeat these)
+
+1. **Site capability = verified model specs in Pre-API Launch, or locked API params when supplied.**
+   - Every capability in report §4 carries one status: `本站可用` (confirmed API params OR verified official core generation specs when launching the site before API docking), `待接口确认` (secondary UI quota/slot limit not yet finalized, e.g. exact max batch file count), or `官方有但本站未接` (separate business model or separate model SKU, e.g. developer REST API billing or a separate `Flash` lightweight model).
+   - **Pre-API Launch vs. API-Supplied Rule**:
+     - When the user explicitly provides backend API parameters upfront, lock `本站可用` strictly to those API limits and mark unexposed specs `官方有但本站未接`.
+     - **When launching the site first before backend API docking ("先上站、接口出了再对接", default when no API spec is supplied)**: the target model's **official verified core generation specs** (max single-pass duration such as `30s`, native highest resolution such as `Native 4K` plus standard tiers `720p / 1080p`, frame rate, all supported input modalities `text / image / video / audio`, first/last frame control, clip editing & extension, multi-language dialogue/audio) ARE the primary search intent of a model-keyword standalone site—mark them `本站可用`, enter them into plan §2.3, and highlight them prominently! Never strip core official specs like `30s` or `Native 4K` out of the plan.
+   - Only `本站可用` / `待接口确认` items may enter plan §2.3. `官方有但本站未接` items may appear only in `what-is` / `whats-new` context.
+   - All exports are watermark-free (platform fact). Pricing: 3 one-time credit packs (`200/$9.90`, `650/$29.90`, `1,200/$49.90`, credits never expire).
+2. **Not the official site.** Brand name ≠ model name. Title/H1 must not imply official ownership; plan §1 records the "not affiliated with <model owner>" disclosure direction. Lock one canonical model spelling.
+3. **Title selection order**: buyer demand strength → perceived output payoff → differentiation. A niche input format nobody searches for is never the Title hook. The "swap-name test" (would this Title still be true for a rival model?) is a tie-breaker, not a gate.
+4. **Evidence or it didn't happen.** Every SERP observation, capability, selling point, and expansion page cites `[S#]` from the evidence source index (report §6). No fabricated volume/KD in `serper-only` mode — write `未查询（默认 Serper）`.
+5. **Dynamic modules, no fixed template.** Fixed only: `hero` first; `key-features` present; `pricing-preview` → `faq` → `final-cta` last. Everything between is chosen from evidence for this keyword.
+6. **Scope boundary.** Decide topics, intents, proof targets, and order. Never prescribe column counts, widths, widget names, aspect ratios, or shot scripts (Stage 4 owns those).
+7. **Hard bans.** No `/text-to-video`, `/image-to-video`, `/text-to-image`, `/image-to-image` doorway pages; no `<keyword> api` or `/api` routes; V1 is exactly `/`, `/guide`, `/pricing`.
+
+---
+
+## Workflow
+
+Locate this module's directory (`<module-dir>`). Each step writes a file; the next step reads it. Do not skip ahead.
+
+### Step 1 — Collect evidence (default: Serper + Autocomplete + community)
+
+```bash
+node "<module-dir>/scripts/fetch-serper.mjs" \
+  --case-keyword "<primary-keyword>" \
+  --gl us --hl en \
+  --output "<target-project>/.site-workspace/research/serper-evidence.json"
+```
+
+Default seeds (9 Serper credits): primary, `free`, `vs`, `prompts`, `how to use`, `what is`, `pricing`, `site:reddit.com`, `site:youtube.com`. Google Autocomplete runs automatically and never blocks on failure. The output contains `sources` (`S1..Sn`) — cite these IDs.
+
+Optional: check Google Trends manually for lifecycle stage; if unavailable, write `Trends 未获取` in report §2.
+
+### Step 2 — Optional DataForSEO (only on `/seo-dataforseo` or `researchOptions.dataforseoOptIn: true`)
+
+```bash
+node "<module-dir>/scripts/fetch-dataforseo.mjs" \
+  --from-serper "<target-project>/.site-workspace/research/serper-evidence.json" \
+  --confirm-opt-in \
+  --output "<target-project>/.site-workspace/research/dataforseo-metrics.json"
+```
+
+### Step 3 — Official first-party source & competitors verification
+
+- **Official First-Party Spec Verification (Mandatory when present in SERP)**: If SERP includes an official model owner or official cloud-platform page (e.g., `ai.byteplus.com`, `openai.com`, `deepmind.google`, `runwayml.com`, `klingai.com`), scrape it first so exact max duration, native & standard resolution tiers, frame rate, and all input modalities are archived on disk:
+  ```bash
+  node "<module-dir>/scripts/fetch-competitor-seo.mjs" --url "<official-url>" --mode official \
+    --output "<target-project>/.site-workspace/research/official-source.json"
+  ```
+- **Third-Party Competitors**: Competitor URL given → run the extractor on it. Not given → pick 2–3 comparable third-party sites from the Top 10 (not the official site, news, or UGC) and run it for each:
+  ```bash
+  node "<module-dir>/scripts/fetch-competitor-seo.mjs" --url "<url>" \
+    --output "<target-project>/.site-workspace/research/competitor-<n>.json"
+  ```
+- **Capabilities**: If the user supplied API parameters, use them as the `本站可用` baseline. Otherwise (Pre-API Launch), treat all verified official core generation specs from `official-source.json` as `本站可用` so buyers searching the model keyword see complete, accurate flagship specs; reserve `官方有但本站未接` for separate SKUs (`Flash` variant) or developer API billing. Add each official doc / API source to report §6 with type `官方文档` or `API 参数`.
+
+### Step 4 — Write both reports
+
+Read [references/intent-and-matrix-rules.md](./references/intent-and-matrix-rules.md) (decision methods), [references/report-and-plan-template.md](./references/report-and-plan-template.md) (structure), and [references/quality-rubric.md](./references/quality-rubric.md) (quality bar, good-vs-bad snippets, category rules for video / image / audio). Fill every table with specifics; no `...`, `同上`, `略`, `待补充`.
+
+### Step 5 — Validate
+
+```bash
+node "<module-dir>/scripts/validate-research-plan.mjs" --project "<target-project>"
+```
+
+Fix every error and re-run until `[PASS]`. Do not mark the stage complete while it fails.
+
+### Step 6 — Independent review
+
+Have a **separate** reviewer (a subagent, or a fresh context if your client has none) score both docs against `references/quality-rubric.md` and write `.site-workspace/research/<slug>-review.md` with a line `总分: <N>/100` and the per-item scores. Below 80 → revise and re-review (max 2 rounds). Then run the final gate and mark `research_plan` completed via `auto-website`'s `site-state.mjs`:
+
+```bash
+node "<module-dir>/scripts/validate-research-plan.mjs" --project "<target-project>" --require-review
+```
+
+---
+
+## Done Checklist (paste into your final message)
+
+- [ ] Validator output (`[PASS]` line)
+- [ ] Seed queries run (core / community counts) and Autocomplete status
+- [ ] Number of `[S#]` citations in report and plan
+- [ ] Capability counts by status (`本站可用` / `待接口确认` / `官方有但本站未接`)
+- [ ] Reviewer score

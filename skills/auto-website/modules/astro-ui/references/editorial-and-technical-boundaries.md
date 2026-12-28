@@ -1,0 +1,58 @@
+# Editorial, Interactive Generator, Motion & Astro Template Boundaries
+
+## 1. Exclusive Media & Per-Module Realization Rules
+
+1. **Zero Media Reuse Across Sections, Pages, or CSS**:
+   - Every `<video>`, `<img>`, and CSS `background-image: url(/media/...)` display slot must own its own dedicated asset file. Never share a video or its poster between Hero, `Showcase`, `Key Features`, `How to Use`, `Final CTA`, and `/guide`.
+2. **Playable Audible Videos with Unified Pure-Icon Controls**:
+   - On video sites, `Showcase`, `Key Features`, and `/guide` `5 Prompt Examples` must render real `<video>` elements with audible tracks (`poster` bound to their matching `.webp` first-frame cover).
+   - All video play/pause and mute/unmute overlays across the entire site must share **one cohesive pure-icon visual language** (clean vector `<Play>` / `<Pause>` / `<Volume2>` / `<VolumeX>` SVG icons inside refined minimal buttons—never text-stuffed play buttons, never `SILENT PREVIEW` watermarks, and **never `Sample Preview` / `Sample Output` / `Demo Preview` / `Mock Preview` badges**).
+3. **`Key Features` & `How to Use` Mandatory Visuals**:
+   - **`Key Features`**: Render 1 dedicated visual demonstration per `H3` capability (video on video sites; high-res image or motion-explanation video on image sites). When a capability transforms starting material(s), render the paired starting asset(s) alongside the result.
+   - **`How to Use`**: Pair the 3 dedicated generated progression images (`Step 1`, `Step 2`, `Step 3`) with **crisp coded HTML/CSS/SVG SaaS Workflow UI overlays** (`data-howto-step="1|2|3"`) that render the real readable controls described in each step's heading and copy (input modality tabs & prompt box for Step 1; resolution/duration/aspect-ratio chips & ordered beats for Step 2; player timeline, audio-sync waveform & watermark-free export badge for Step 3)—never bare `<img>` cards with disconnected objects and never AI-painted garbled UI screenshots.
+
+---
+
+## 2. Generator Workspace: `Try it` Asset Prefill + Studio-Grade Progress/Loading
+
+1. **Preserve Real Backend Generation & Auth Hooks**:
+   - `components/generator-common/generator.tsx` must retain `api` (`@/lib/api`), authentication checks (`useUser`, `openSignIn` / `useAuthModal`), and credit-upgrade modal flows.
+   - **Strictly Forbidden**: Replacing generation with offline `.json` brief downloads (`Save brief`) or `"generation isn't connected yet"` notices.
+2. **Universal `Try it` Prefills Assets + Prompt + Parameters**:
+   - Every `Try it` action across Homepage (`Showcase`, `Key Features`) and `/guide` (`5 Prompt Examples`) navigates/scrolls smoothly to `#tool` (`/?case=<case-id>#tool` or custom event).
+   - When `#tool` receives a case ID, it must populate:
+     - The exact `prompt` text;
+     - Matching `mode`, `aspectRatio`, `resolution`, and `duration`;
+     - **The case's starting reference image(s)/media directly into the form upload area** (displaying the starting asset thumbnail(s) in the input dropzone and hydrating submittable `File` objects fetched from the local `/media/...` preset asset URL or preset reference state so the user can click Generate immediately without empty-upload errors).
+3. **Studio-Grade Progress Bar & Loading Panel (Zero Tacky AI Clichés)**:
+   - Clicking the Generate button switches the preview panel into a composed, industrial-grade rendering view:
+     - Smooth eased horizontal progress bar (`role="progressbar"`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={progress}`) with crisp numeric percentage (`0%`–`100%`) and calm stage indicators (`01 Preparing source` → `02 Synthesizing frames & audio` → `03 Mastering export`);
+     - Subtle matte frame shimmer / film-gate pulse—**zero** tacky emoji sparkles (`✨`, `🪄`, `🚀`), zero spinning rainbow neon rings.
+4. **Use Bundled `components/ui/*` Primitives (No Raw Native Form Elements)**:
+   - Whenever building generator forms, dropdowns, toggles, modals, drawers, tooltips, or progress bars, import from `@/components/ui/*` (`select.tsx`, `input.tsx`, `textarea.tsx`, `button.tsx`, `label.tsx`, `switch.tsx`, `checkbox.tsx`, `dialog.tsx`, `sheet.tsx`, `popover.tsx`, `dropdown-menu.tsx`, `tooltip.tsx`, `progress.tsx`, `badge.tsx`, `card.tsx`, `skeleton.tsx`, `alert.tsx`, `toast.tsx`).
+   - **Forbidden**: Raw native `<select>` dropdowns or unstyled native form controls with ugly default browser focus/popup styling in `components/generator-common/` or `src/components/`. Style `@/components/ui/*` wrappers cleanly with the site's design tokens.
+
+---
+
+## 3. Modern SaaS Aesthetic, Multi-Width Spatial Rhythm, `/guide` Left Sticky TOC & Brand/Share Python Gate
+
+1. **Zero Magazine / Print Editorial Styling**:
+   - Standalone SaaS product sites must look and feel like high-trust modern web software—never print magazines, broadsheet newspapers, or brutalist zines. Ban serif display fonts (`Playfair Display`, `Cormorant`, `Libre Bodoni`, `Newsreader`, `EB Garamond`) and raw `0px` broadsheet rules.
+2. **Multi-Tier Container Widths on Homepage**:
+   - Combine at least **2–3 distinct width tiers** across Homepage plus `>= 1` alpha-transparent `decorative-cutout` visual accent.
+3. **`/guide` Mandatory Left Sticky Index Navigation Layout**:
+   - Desktop (`/guide`, `>= 1024px`) must render a **2-column documentation layout**: a sticky left `<aside>` index sidebar (`220px–260px`, listing all chapters & prompt examples via `#section` anchors with active scroll-spy highlighting) alongside a structured documentation main column containing Markdown spec/comparison tables, 5 interactive playable prompt examples, troubleshooting, and FAQ. Mobile (`< 1024px`) renders a collapsible `"On this page"` jump menu at the top.
+4. **Mobile Header Navigation**:
+   - `src/components/SiteHeader.astro` must keep `/guide` and `/pricing` reachable on mobile viewports (`< 1024px`).
+5. **Generated Brand Logo, Google Favicons & `1200x630` Share Config (Python Enforced)**:
+   - Generate a bespoke `1:1` brand logo (`public/logo.png` + `public/logo.webp`, rendered in `SiteHeader.astro` and `Footer.tsx`) and a bespoke `1200x630` social share card (`public/share-img.png`). Run `python configure-brand-share.py --project "<target>" --apply --verify` to generate all favicon/PWA sizes (`favicon.ico`, `favicon-32/48/96.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`), rewrite `public/site.webmanifest`, wire `Organization.logo`, and validate OpenGraph + Twitter Card metadata across `/`, `/guide`, and `/pricing`.
+
+---
+
+## 4. PricingSection, Dual-Device Motion & Template Compatibility
+
+- **Locked Pricing Four-Factor Contract**: Preserve `200 Credits / $9.90 / PRD26K9ENRLEGHT8F`, `650 Credits / $29.90 / Most Popular / PRD268A1OS6MYWDHY`, `1,200 Credits / $49.90 / PRD26WTWXCD0TUOJ3` in `configs/generated-pricing.json` and `createCheckoutSession` in `PricingSection.tsx`; freely redesign visuals and 4–6 truthful bullets (zero fake strikethrough prices, concurrent job tiers, 24/7 support, or API claims).
+- **Desktop Pre-Viewport Motion / Mobile Zero-Motion & Poster-Only Video**:
+  - Desktop (`>= 1024px`, `no-preference`): `IntersectionObserver` pre-viewport entrance transitions; pause offscreen videos.
+  - Mobile (`< 768px`): `[data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }`; videos show `.webp` `poster` + pure Icon tap-to-play (`preload="none"`, zero mobile autoplay).
+- **Astro Standards**: No `fonts.googleapis.com` in `BaseLayout.astro`, no `client:only`, register `/guide` in `src/config/page-policies.json`, and run `node scripts/content-metadata.mjs` before `validate-ui-delivery.mjs`.

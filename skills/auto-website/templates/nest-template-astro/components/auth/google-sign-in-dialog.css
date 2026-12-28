@@ -1,0 +1,514 @@
+/* Hallmark · component: Google sign-in dialog · genre: modern-minimal · theme: existing template · v2.0.0 */
+/* Hallmark · The Google action stays in one slot while the session changes. */
+
+.google-sign-in-dialog[data-slot="dialog-content"] {
+  width: min(calc(100% - 2rem), 28rem);
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  border-color: var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+}
+
+.auth-form-panel {
+  display: grid;
+  min-width: 0;
+  max-height: calc(100dvh - 2rem - 2px);
+  overflow-y: auto;
+  padding: 3.25rem clamp(1.25rem, 5vw, 2rem) 1.75rem;
+}
+
+.auth-form-panel-inner {
+  width: 100%;
+  max-width: 25rem;
+  margin-inline: auto;
+}
+
+.google-sign-in-dialog[data-email-auth="false"] .auth-form-panel-inner {
+  max-width: 26.5rem;
+}
+
+.auth-image-panel {
+  display: none;
+}
+
+.google-sign-in-dialog .google-sign-in-header {
+  align-items: start;
+  gap: 0.5rem;
+  text-align: start;
+}
+
+.google-sign-in-dialog [data-slot="dialog-title"] {
+  min-width: 0;
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+.google-sign-in-dialog [data-slot="dialog-description"] {
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.google-sign-in-dialog > button {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.google-sign-in-dialog > button:hover {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.google-sign-in-dialog :is(button:not(:disabled), a[href], iframe, [role="button"]:not([aria-disabled="true"])) {
+  cursor: pointer;
+}
+
+.google-sign-in-dialog button:disabled {
+  cursor: not-allowed;
+  pointer-events: auto;
+}
+
+.google-sign-in-dialog :is(button, iframe):focus-visible,
+.google-sign-in-google-button:focus-within {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.google-sign-in-body {
+  display: grid;
+  gap: 0.875rem;
+  min-width: 0;
+  margin-block-start: 1.5rem;
+}
+
+.google-sign-in-action {
+  display: grid;
+  grid-template-areas: "action";
+  align-items: center;
+  min-width: 0;
+  min-height: 2.75rem;
+}
+
+.google-sign-in-action > * {
+  grid-area: action;
+}
+
+.google-sign-in-google-button {
+  width: 100%;
+  --google-button-scale: 1.125;
+  max-width: 26.5rem;
+  min-height: calc(40px * var(--google-button-scale));
+  border-radius: 999px;
+  visibility: hidden;
+}
+
+.google-sign-in-google-renderer {
+  width: calc(100% / var(--google-button-scale));
+  transform: scale(var(--google-button-scale));
+  transform-origin: left top;
+}
+
+.google-sign-in-google-button[data-ready="true"] {
+  visibility: visible;
+}
+
+.google-sign-in-loading,
+.google-sign-in-error {
+  display: flex;
+  align-items: start;
+  gap: 0.625rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.google-sign-in-loading {
+  align-items: center;
+  color: var(--muted-foreground);
+}
+
+.google-sign-in-error {
+  color: var(--card-foreground);
+}
+
+.google-sign-in-error > svg {
+  flex: none;
+  margin-block-start: 0.15rem;
+  color: var(--destructive);
+}
+
+.google-sign-in-loading > svg {
+  flex: none;
+  animation: google-sign-in-spin 1s linear infinite;
+}
+
+.google-sign-in-dialog .google-sign-in-retry {
+  min-height: 2.75rem;
+  border: 1px solid var(--border);
+}
+
+.google-sign-in-dialog .google-sign-in-retry:disabled {
+  cursor: not-allowed;
+  pointer-events: auto;
+  opacity: 0.55;
+}
+
+.google-sign-in-dialog > button:active,
+.google-sign-in-dialog .google-sign-in-retry:active {
+  transform: translateY(1px);
+}
+
+.email-auth-form,
+.email-auth-field {
+  display: grid;
+  min-width: 0;
+}
+
+.email-auth-form { gap: 1rem; }
+.email-auth-field { gap: 0.45rem; }
+
+.email-auth-field [data-slot="label"] {
+  font-size: 0.8125rem;
+  color: var(--muted-foreground);
+  transition: color 140ms ease-out;
+}
+
+.email-auth-email-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+
+.email-auth-input {
+  --field-accent: var(--ring);
+  --field-hover-border: color-mix(in srgb, var(--muted-foreground) 52%, var(--input));
+  position: relative;
+  min-width: 0;
+}
+
+.email-auth-input:has(input[aria-invalid="true"]) {
+  --field-accent: var(--destructive);
+  --field-hover-border: var(--destructive);
+}
+
+.email-auth-input::after {
+  position: absolute;
+  inset-inline: 1.25rem;
+  inset-block-end: 1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--field-accent) 28%, var(--field-accent) 72%, transparent);
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0.65);
+  transition: opacity 140ms ease-out, transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.email-auth-input:focus-within::after {
+  opacity: 0.72;
+  transform: scaleX(1);
+}
+
+.email-auth-email-row .email-auth-input {
+  flex: 1;
+}
+
+.email-auth-input > svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.875rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--muted-foreground);
+  transition: color 140ms ease-out;
+}
+
+.email-auth-field:focus-within [data-slot="label"] {
+  color: var(--card-foreground);
+}
+
+.email-auth-input:focus-within > svg {
+  color: var(--field-accent);
+}
+
+.email-auth-input input {
+  min-height: 3rem;
+  padding-inline-start: 2.45rem;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 65%, var(--card));
+  color: var(--card-foreground);
+  caret-color: var(--field-accent);
+  cursor: text;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.email-auth-form .email-auth-input:focus-within input:focus {
+  border-color: var(--field-accent);
+  background-color: color-mix(in srgb, var(--field-accent) 5%, var(--card));
+  box-shadow: inset 0 -11px 16px -16px color-mix(in srgb, var(--field-accent) 55%, transparent);
+  outline: none;
+}
+
+.email-auth-input input:disabled {
+  cursor: not-allowed;
+}
+
+.email-auth-email-row > button {
+  flex: none;
+  min-height: 3rem;
+  height: auto;
+  padding-inline: 0.75rem;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  font-size: 0.8125rem;
+}
+
+.email-auth-input input[aria-invalid="true"] {
+  border-color: var(--destructive);
+}
+
+.google-sign-in-dialog :is(.email-auth-form, .email-auth-alternatives, .email-auth-signup) button:focus-visible,
+.google-sign-in-dialog .email-auth-back:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.email-auth-form .email-auth-submit {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  width: 100%;
+  min-height: 3rem;
+  margin-block-start: 0.125rem;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+
+.email-auth-submit::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 25%, color-mix(in srgb, var(--ring) 19%, transparent) 50%, transparent 75%);
+  content: "";
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-70%);
+  transition: opacity 150ms ease-out, transform 260ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.email-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block: 0.15rem;
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
+}
+
+.email-auth-divider::before,
+.email-auth-divider::after {
+  flex: 1;
+  border-block-start: 1px solid var(--border);
+  content: "";
+}
+
+.email-auth-alternatives {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1rem;
+}
+
+.google-sign-in-dialog :is(.email-auth-alternatives, .email-auth-signup) button,
+.google-sign-in-dialog .email-auth-back {
+  min-height: 2.75rem;
+  height: auto;
+  padding: 0;
+  white-space: normal;
+  text-align: start;
+}
+
+.google-sign-in-dialog .email-auth-back {
+  gap: 0.4rem;
+  margin-block-start: -0.5rem;
+  color: var(--muted-foreground);
+}
+
+.google-sign-in-dialog .email-auth-back:hover {
+  color: var(--card-foreground);
+}
+
+.email-auth-signup {
+  margin-block-start: -0.125rem;
+  border-block-start: 1px solid var(--border);
+  padding-block-start: 0.5rem;
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
+}
+
+@media (hover: hover) {
+  .email-auth-input:hover:not(:focus-within):has(input:not(:disabled)) > svg {
+    color: var(--card-foreground);
+  }
+
+  .email-auth-input input:enabled:hover {
+    border-color: var(--field-hover-border);
+    background-color: color-mix(in srgb, var(--card-foreground) 6%, var(--card));
+  }
+
+  .email-auth-email-row > button:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--ring) 38%, var(--input));
+    background: color-mix(in srgb, var(--ring) 10%, var(--accent));
+  }
+
+  .email-auth-submit:enabled:hover::after {
+    opacity: 1;
+    transform: translateX(32%);
+  }
+}
+
+@media (max-width: 359px) {
+  .auth-form-panel { padding-block: 2.75rem 1.25rem; }
+  .email-auth-form { gap: 0.75rem; }
+  .google-sign-in-body { margin-block-start: 1.125rem; }
+
+  .email-auth-email-row {
+    flex-wrap: wrap;
+  }
+  .email-auth-email-row .email-auth-input {
+    flex: 1 0 100%;
+  }
+}
+
+@media (min-width: 960px) {
+  .google-sign-in-dialog[data-slot="dialog-content"] {
+    width: min(calc(100% - 3rem), 70rem);
+    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+    min-height: min(42rem, calc(100dvh - 2rem));
+  }
+
+  .google-sign-in-dialog[data-slot="dialog-content"][data-email-auth="false"] {
+    min-height: min(36rem, calc(100dvh - 2rem));
+  }
+
+  .auth-form-panel {
+    align-content: safe center;
+    padding: 3.5rem clamp(2rem, 5vw, 4rem);
+  }
+
+  .auth-image-panel {
+    position: relative;
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--background);
+  }
+
+  .auth-image,
+  .auth-image img,
+  .auth-image-panel::after {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .auth-image img {
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .auth-image-panel::after {
+    background: linear-gradient(0deg, color-mix(in srgb, var(--background) 75%, transparent), transparent 33%);
+    content: "";
+    pointer-events: none;
+  }
+
+  .auth-image-controls {
+    position: absolute;
+    z-index: 1;
+    inset-inline: 1.5rem;
+    inset-block-end: 1.5rem;
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+  }
+
+  .auth-image-arrows,
+  .auth-image-pagination {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .auth-image-pagination {
+    align-items: center;
+    padding-block-end: 0.3rem;
+  }
+
+  .auth-image-pagination > span {
+    width: 1rem;
+    height: 0.2rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--card-foreground) 45%, transparent);
+  }
+
+  .auth-image-pagination > span[data-current="true"] {
+    width: 2rem;
+    background: var(--card-foreground);
+  }
+
+  .auth-image-arrows > button {
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 1px solid color-mix(in srgb, var(--card-foreground) 40%, transparent);
+    background: color-mix(in srgb, var(--background) 65%, transparent);
+    color: var(--card-foreground);
+  }
+
+  .auth-image-arrows > button:hover {
+    background: var(--background);
+  }
+}
+
+@keyframes google-sign-in-spin {
+  to { transform: rotate(1turn); }
+}
+
+@media (forced-colors: active) {
+  .email-auth-input input:focus {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .email-auth-input::after,
+  .email-auth-input > svg,
+  .email-auth-input input,
+  .email-auth-field [data-slot="label"],
+  .email-auth-submit::after {
+    transition: none;
+  }
+
+  [data-slot="dialog-overlay"]:has(+ .google-sign-in-dialog),
+  .google-sign-in-dialog[data-slot="dialog-content"],
+  .google-sign-in-dialog .google-sign-in-loading > svg {
+    animation: none;
+  }
+}

@@ -1,0 +1,73 @@
+# Web Skills 安装指引（供 Agent 执行）
+
+用户请求安装 `https://github.com/lrj569/auto-website` 时，按下面的顺序完成安装和自检。默认安装 `main` 分支的 `skills/auto-website/` 到 Claude Code、Antigravity 和 Codex。用户明确指定安装范围时按其要求执行。仅安装工具，完成后停止。
+
+公开安装和自动更新使用匿名 HTTPS。不要向用户索取 GitHub 账号、令牌、SSH 密钥或团队配置。业务授权不足时单独说明。
+
+## 1. 用操作系统自带终端检查环境
+
+即使本机还没有仓库，也可以先做这一步。
+
+- Windows 在 PowerShell 中执行 `Get-Command winget,node,npm,git -ErrorAction SilentlyContinue`。
+- macOS 和 Linux 在系统 Shell 里使用 `command -v` 分别检查 `node`、`npm`、`git` 以及适用的 `brew`、`apt-get`、`dnf` 等包管理器。
+- 已有命令要实际运行版本检查。缺失或运行失败时进入下一步，避免重复安装可用工具。
+
+## 2. 准备 Node.js 和 Git
+
+需要 Node.js 22.12.0 或更高版本、npm 和 Git。仅补齐缺失或不满足版本的工具。
+
+- Windows 优先使用 WinGet，安装包为 `OpenJS.NodeJS.LTS` 和 `Git.Git`。
+- macOS 检查 Xcode Command Line Tools。有 Homebrew 时使用 `brew install node`、`brew install git`。根据 Homebrew 安装提示配置登录 Shell 的 `brew shellenv`。后续自动安装 Python 和 FFmpeg 也用到 Homebrew。
+- Linux 优先使用发行版包管理器。包管理器缺失或提供的版本过低时，使用软件官方安装方式。
+- 遇到系统权限、登录或交互式安装授权时，告诉用户具体需要确认的操作。完成授权后继续。
+
+## 3. 刷新环境并验证命令
+
+打开新终端或重新加载当前进程的 PATH。依次运行以下命令，Windows 如有 PowerShell 执行策略限制可使用 `npm.cmd`。
+
+```text
+node --version
+npm --version
+git --version
+```
+
+确认版本符合要求且三个命令都可执行。若失败，检查实际可执行路径和终端环境，修复后复测。通过后再执行仓库脚本。
+
+## 4. 下载公开安装包
+
+如果已经取得最新版公开仓库，可直接进入仓库根目录。否则在新的临时目录中执行以下命令，保留已有开发目录和个人配置。
+
+```bash
+git clone --depth 1 --branch main https://github.com/lrj569/auto-website.git auto-website
+cd auto-website
+```
+
+首次安装时安装器会根据空白配置模板创建个人配置 `~/.web-skills/.env`，已有个人配置会继续使用。检查配置时仅显示字段名与就绪状态。
+
+确认当前目录含 `scripts/setup-env.mjs`、`scripts/doctor.mjs` 和 `skills/auto-website/SKILL.md`。后续命令均在这个仓库根目录运行。
+
+## 5. 安装并验收
+
+```bash
+node scripts/setup-env.mjs --target all
+```
+
+安装脚本会准备 Python、Pillow、FFmpeg、FFprobe 并安装单包。Windows 下还会核对永久 PATH。完成后刷新终端环境，回到同一仓库根目录执行：
+
+```bash
+node scripts/doctor.mjs
+```
+
+逐项核对结果，发现缺失先排查并复测。
+
+- 两条命令均成功退出，Node.js、npm、Git、Python、Pillow、FFmpeg 和 FFprobe 均可用。
+- 模板和设计数据齐全。抠图、压缩及品牌分享图三个脚本均能启动，分别对应 `decorativeCutoutExtractor`、`mediaCompressor`、`brandShare`。
+- 默认三端各自显示 `INSTALLED`，且以下入口存在。核对客户端实际读取位置。若使用自定义目录，执行 `node scripts/install.mjs --skills-dir "<实际 Skills 根目录>"`，再核对该位置的入口和模块。需要新会话发现 Skill 时说明具体操作。
+
+| 客户端 | 默认入口 |
+| --- | --- |
+| Claude Code | `~/.claude/skills/auto-website/SKILL.md` |
+| Antigravity | `~/.gemini/config/skills/auto-website/SKILL.md` |
+| Codex | `~/.codex/skills/auto-website/SKILL.md` |
+
+最后报告工具版本、每个目标的实际安装路径、自检结果和仍缺少的配置项。业务凭据自检只证明配置存在。保留已安装的 Skill、个人配置与用户项目，清理本次安装专用的临时下载目录。

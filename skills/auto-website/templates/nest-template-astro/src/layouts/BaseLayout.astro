@@ -1,0 +1,96 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '@/src/styles/project-fonts';
+import '@/src/styles/globals.css';
+import { pageCanonical, socialImageValues } from '@/src/lib/page-metadata/values';
+import { websiteConfig } from '@/website-config';
+import { getPagePolicy } from '@/src/lib/page-policy';
+import { publicStructuredDataOrigin, serializeStructuredData, siteStructuredData } from '@/src/lib/site-structured-data.mjs';
+import SiteHeader from '../components/SiteHeader.astro';
+import RuntimeDatesScript from '../components/RuntimeDatesScript.astro';
+
+type Meta = Record<string, any>;
+interface Props {
+  metadata?: Meta;
+  path: string;
+  noShell?: boolean;
+  structuredData?: Record<string, unknown>[];
+}
+
+const { metadata = {}, path, noShell = false, structuredData = [] } = Astro.props;
+const pagePolicy = getPagePolicy(path);
+const pageTdk: Record<string, { title: string; description: string }> = websiteConfig.pageTdk;
+const fallback = pageTdk[path] ?? pageTdk['/'];
+const title = typeof metadata.title === 'string'
+  ? metadata.title
+  : metadata.title?.absolute ?? fallback.title;
+const description = metadata.description ?? fallback.description ?? '';
+const canonical = pageCanonical(websiteConfig.canonical.url, path, metadata.alternates?.canonical);
+const robotsIndex = (pagePolicy?.robots.index ?? true) && metadata.robots?.index !== false;
+const sharedStructuredData = pagePolicy?.category === 'public' && robotsIndex
+  ? siteStructuredData(publicStructuredDataOrigin(websiteConfig.canonical.url), path, websiteConfig.site.name)
+  : [];
+const robotsFollow = (pagePolicy?.robots.follow ?? true) && metadata.robots?.follow !== false;
+const robots = [
+  robotsIndex ? 'index' : 'noindex',
+  robotsFollow ? 'follow' : 'nofollow',
+  robotsIndex ? 'max-image-preview:large' : false,
+].filter(Boolean).join(', ');
+const googleBot = metadata.robots?.googleBot;
+const googleBotDirectives = googleBot && [
+  googleBot.index === false ? 'noindex' : 'index',
+  googleBot.follow === false ? 'nofollow' : 'follow',
+  googleBot['max-video-preview'] !== undefined && `max-video-preview:${googleBot['max-video-preview']}`,
+  googleBot['max-image-preview'] && `max-image-preview:${googleBot['max-image-preview']}`,
+  googleBot['max-snippet'] !== undefined && `max-snippet:${googleBot['max-snippet']}`,
+].filter(Boolean).join(', ');
+const og = metadata.openGraph ?? {};
+const twitter = metadata.twitter ?? {};
+const image = socialImageValues(og.images?.[0], `${websiteConfig.canonical.url}/share-img.png`);
+const twitterImage = socialImageValues(twitter.images?.[0], image.url);
+---
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={robots} />
+    {googleBotDirectives && <meta name="googlebot" content={googleBotDirectives} />}
+    <link rel="canonical" href={canonical} />
+    {robotsIndex && <link rel="describedby" href={`${websiteConfig.canonical.url}/llms.txt`} />}
+    <meta property="og:title" content={og.title ?? title} />
+    <meta property="og:description" content={og.description ?? description} />
+    <meta property="og:type" content={og.type ?? 'website'} />
+    <meta property="og:url" content={og.url || canonical} />
+    <meta property="og:image" content={image.url} />
+    {image.width && <meta property="og:image:width" content={image.width} />}
+    {image.height && <meta property="og:image:height" content={image.height} />}
+    {image.type && <meta property="og:image:type" content={image.type} />}
+    {image.alt && <meta property="og:image:alt" content={image.alt} />}
+    {og.siteName && <meta property="og:site_name" content={og.siteName} />}
+    {og.locale && <meta property="og:locale" content={og.locale} />}
+    <meta name="twitter:card" content={twitter.card ?? 'summary_large_image'} />
+    <meta name="twitter:title" content={twitter.title ?? title} />
+    <meta name="twitter:description" content={twitter.description ?? description} />
+    <meta name="twitter:image" content={twitterImage.url} />
+    {twitterImage.alt && <meta name="twitter:image:alt" content={twitterImage.alt} />}
+    <link rel="icon" href="/favicon-32.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon-48.ico" sizes="48x48" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <ClientRouter />
+    {[...sharedStructuredData, ...structuredData].map(data => (
+      <script type="application/ld+json" set:html={serializeStructuredData(data)} />
+    ))}
+    <slot name="head" />
+  </head>
+  <body class="bg-background text-foreground antialiased">
+    {!noShell && <SiteHeader />}
+    <main class:list={[!noShell && 'min-h-[calc(100vh-56px)] pt-14']}>
+      <slot />
+    </main>
+    <RuntimeDatesScript />
+  </body>
+</html>

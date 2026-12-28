@@ -1,0 +1,55 @@
+{
+  "currency": "USD",
+  "purchaseType": "one-time",
+  "creditsExpire": false,
+  "oneTimePlans": [
+    {
+      "key": "pack_200",
+      "level": 1,
+      "priceId": "PRD26K9ENRLEGHT8F",
+      "title": "200 Credits",
+      "price": "$9.90",
+      "priceAmount": 9.9,
+      "credits": 200,
+      "popular": false,
+      "buttonText": "Get 200 Credits",
+      "features": [
+        "200 credits",
+        "One-time payment",
+        "Credits never expire"
+      ]
+    },
+    {
+      "key": "pack_650",
+      "level": 2,
+      "priceId": "PRD268A1OS6MYWDHY",
+      "title": "650 Credits",
+      "price": "$29.90",
+      "priceAmount": 29.9,
+      "credits": 650,
+      "popular": true,
+      "buttonText": "Get 650 Credits",
+      "features": [
+        "650 credits",
+        "One-time payment",
+        "Credits never expire"
+      ]
+    },
+    {
+      "key": "pack_1200",
+      "level": 3,
+      "priceId": "PRD26WTWXCD0TUOJ3",
+      "title": "1,200 Credits",
+      "price": "$49.90",
+      "priceAmount": 49.9,
+      "credits": 1200,
+      "popular": false,
+      "buttonText": "Get 1,200 Credits",
+      "features": [
+        "1,200 credits",
+        "One-time payment",
+        "Credits never expire"
+      ]
+    }
+  ]
+}

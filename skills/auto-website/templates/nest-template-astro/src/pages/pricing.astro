@@ -1,0 +1,13 @@
+---
+export const prerender = true;
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PricingSection from '@/components/PricingSection';
+import PricingFAQ from '../components/page-views/pricing/PricingFAQ';
+import { Footer } from '@/components/Footer';
+import { metadata, pricingSchemaData } from '../components/page-views/pricing/PricingView';
+---
+<BaseLayout metadata={metadata} path="/pricing" structuredData={[pricingSchemaData]}>
+  <PricingSection client:load />
+  <PricingFAQ />
+  <Footer />
+</BaseLayout>

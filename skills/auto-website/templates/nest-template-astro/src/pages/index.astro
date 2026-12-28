@@ -1,0 +1,19 @@
+---
+export const prerender = true;
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '@/components/home/Hero';
+import PricingSection from '@/components/PricingSection';
+import { Footer } from '@/components/Footer';
+import GoogleOneTapAuth from '@/components/auth/google-one-tap';
+import { metadata } from '../components/page-views/home/HomeView';
+---
+<BaseLayout metadata={metadata} path="/">
+  {import.meta.env.PROD && import.meta.env.PUBLIC_GOOGLE_CLIENT_ID?.trim() && (
+    <GoogleOneTapAuth client:idle />
+  )}
+  <Hero />
+  <div class="below-fold-content">
+    <PricingSection client:visible />
+  </div>
+  <Footer />
+</BaseLayout>

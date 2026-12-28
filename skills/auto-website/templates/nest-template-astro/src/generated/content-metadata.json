@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-14T06:17:39.341Z",
+  "pages": {
+    "/": {
+      "fingerprint": "3aac319748f5e4d5149581b5d05f93d6aeffe3b143e95750bbb3e4798a5eb1c9",
+      "lastModified": "2026-12-14T06:17:39.341Z"
+    },
+    "/pricing": {
+      "fingerprint": "2567fbbf1446aec9cd8208fcf22f4c76e9eb80f35ade516071bab9ae81e3d5e0",
+      "lastModified": "2026-12-14T06:17:39.341Z"
+    }
+  }
+}

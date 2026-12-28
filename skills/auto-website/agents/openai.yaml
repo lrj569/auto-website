@@ -1,0 +1,4 @@
+interface:
+  display_name: "Auto Website"
+  short_description: "管理两段式自动建站全流程、拉取初始化 Astro 模板并卡控人工上线断点。"
+  default_prompt: "按两段式自动建站流程初始化新站，拉取 Astro 模板替换域名、业务接口与 AppID，并在进入部署前严格停在人工确认节点。"
