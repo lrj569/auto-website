@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -103,17 +104,23 @@ async function main() {
   }
   console.log('=== 1. 检查基础运行环境（Node / Git / Python / FFmpeg） ===');
   const windows = process.platform === 'win32';
+  let brewPython;
   if (process.platform === 'darwin' && !values['dry-run']) {
     const prefix = execFileSync('/bin/bash', [path.join(__dirname, 'setup-macos.sh'), '--print-prefix'], {
       encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'],
     }).trim();
     process.env.PATH = [path.join(prefix, 'bin'), path.join(prefix, 'sbin'), process.env.PATH].join(':');
+    brewPython = path.join(prefix, 'bin', 'python3');
   }
   if (windows) {
     const initial = ensureWindowsPath({ dryRun: true });
     process.env.PATH = [...initial.added, initial.loginPath, process.env.PATH].filter(Boolean).join(';');
   }
   const beforeReport = runDoctor();
+  // macOS may expose a system Python via Xcode or path_helper before Homebrew Python exists.
+  if (brewPython && !existsSync(brewPython) && !beforeReport.binaries.pillow.ok) {
+    beforeReport.binaries.python.ok = false;
+  }
   if (!beforeReport.binaries.node.ok) throw new Error('建站需要 Node.js 22.12.0 或更高版本');
   const plan = buildInstallPlan(beforeReport);
 
@@ -162,8 +169,10 @@ async function main() {
         execFileSync('sudo', ['apt-get', 'install', '-y', 'python3-pil'], { stdio: 'inherit' });
       } else if (process.platform === 'linux' && hasCommand('dnf')) {
         execFileSync('sudo', ['dnf', 'install', '-y', 'python3-pillow'], { stdio: 'inherit' });
-      } else if (process.platform === 'darwin' && hasCommand('brew')) {
-        execFileSync('brew', ['install', 'pillow'], { stdio: 'inherit' });
+      } else if (process.platform === 'darwin') {
+        // Install into this interpreter's user site, leaving Homebrew's managed packages intact.
+        const userSite = execFileSync(python, ['-m', 'site', '--user-site'], { encoding: 'utf8' }).trim();
+        execFileSync(python, ['-m', 'pip', 'install', '--only-binary=:all:', '--target', userSite, 'Pillow'], { stdio: 'inherit' });
       } else {
         execFileSync(python, ['-m', 'pip', 'install', 'Pillow'], { stdio: 'inherit' });
       }
