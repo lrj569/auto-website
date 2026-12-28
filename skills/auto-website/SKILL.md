@@ -52,6 +52,8 @@ Locate the directory containing this `SKILL.md` (`<skill-dir>`) and run scripts 
 
 0. **Stage 0: Check the active package once per new site**
 
+   The default distribution is public at `https://github.com/lrj569/auto-website`. Check it anonymously over HTTPS. Keep deployment credentials separate. If the user has no business keys, identify the missing credentials only for the requested stage.
+
    ```bash
    node "<skill-dir>/scripts/check-update.mjs"
    ```
