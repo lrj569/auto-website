@@ -16,8 +16,14 @@ Save the reviewer's output verbatim to `.site-workspace/copy/<slug>-copy-review.
      - **Audio models**: max track/clip duration, voice/language count, sample rate/format, style/reference audio controls.
    - **Secondary Spec Anti-Repetition**: Flag `🔁 过度重复` whenever a secondary technical constant (such as `24fps`) is repeated `> 4` times across Homepage visible copy as a mechanical filler adjective while primary buyer specs (`30s`, `Native 4K`, `720p/1080p`, `video reference`) are missing or buried.
 
-2. **Natural American English & Anti-AI-Slop Quality (`25 pts`)**:
-   - Quote any stiff, translated-sounding, repetitive, or hollow AI-marketing sentence verbatim, explain why an everyday US creator/buyer would find it unnatural, and specify a grounded rewrite direction.
+2. **Natural American English, Conversion Craft & Anti-Spec-Sheet Quality (`25 pts`)**:
+   - Audit the page like a senior US SaaS conversion copyeditor—**passing banned-word regexes alone is NOT enough for a high score**.
+   - Grade any of the following as **`MAJOR`** (requiring mandatory rewrite + `FIXED` receipt):
+     - **Dry spec-sheet / engineering-manual prose**: paragraphs that merely list features (`Supports...`, `Allows users to...`, `Provides...`) without tying them to a tangible creator workflow or deliverable outcome;
+     - **Mechanical template-filling or repetitive openings**: 3+ consecutive `Key Features`, `Use Cases`, or `Showcase` items opening with the same robotic verb pattern (`Generate...`, `Create...`, `Choose...`, `Users can...`) or reading like literal `<...>` slot fill-ins;
+     - **Chinese-outline translation stiffness**: awkward literal syntax, textbook phrasing, or hollow filler an everyday American would never say out loud;
+     - **Heading-echoing filler**: Hero subtitles, `H2` subtitles, or `Use Cases` that merely paraphrase the heading instead of delivering concrete specifics and buyer motivation.
+   - Quote every offending sentence verbatim, explain why an everyday US creator/buyer would find it stiff or unconvincing, and provide a sharper, natural American English rewrite direction.
 
 3. **SEO Search Visibility, Actionable CTAs & In-Text Internal Links (`25 pts`)**:
    - Verify `Title` (`<= 60` chars), `Description` (`130–160` chars), `H1`, and `H2` headings cover high-demand buyer keywords naturally (`>= 70%` of `H2`s carry the model/brand name + 10–25 word subtitle directly underneath).

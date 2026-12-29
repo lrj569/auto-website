@@ -12,11 +12,12 @@ Keep all customer-visible English strictly inside `<!-- customer-copy:start -->`
 ## 1. Homepage Document (`.site-workspace/copy/<slug>-home.md`)
 
 **CRITICAL RULES**:
-1. **Unified Spelling**: Use **one exact canonical spelling** for the model/product across TDK, headings, prose, and JSON-LD.
-2. **1:1 Module Order & Per-Item `showcase-case`**: Place `<!-- module: <exact-kebab-id> -->` above each top-level `### ...` delimiter in exact planned order, and attach `<!-- showcase-case: id="..." capabilities="C1" input="..." output="..." -->` to every showcase item.
-3. **`How to Use` 3-Step Subheadings**: Always write `### Step 1: <Short Title>`, `### Step 2: <Short Title>`, `### Step 3: <Short Title>`, each followed by a **concise 15–38 word description** (never a bare `1. 2. 3.` list, and never overly long!).
-4. **8–12 Authentic Buyer-Perspective FAQs (Zero Padding!) + Watermark-Free Question**: Write **8–12** genuinely distinct questions thinking from a real US creator/marketer/buyer's hesitation list before paying—**never pad with near-duplicate filler questions**, **always include 1 natural watermark-free export question**, and write thorough, specific **50–95 word answers** (`>= 40` words minimum) in warm `We` / `<Brand Name>` voice.
-5. **Complete Entity-Linked `@graph` JSON-LD**: Link `#webpage` → `#website` & `#app`, link `#app` → `#organization`, write a **distinct objective `SoftwareApplication.description`** (never copy-pasting `WebPage.description`), and include `featureList` + `AggregateOffer`.
+1. **Write Cohesive Native US Prose First (Never Fill `<...>` Brackets Literally)**: The `<...>` placeholders below define **structural, SEO, and evidence contracts**—not literal phrasing templates. Draft like a senior US SaaS copywriter (concrete creator scenarios, varied sentence rhythm, zero dry spec-sheet `Supports... / Allows users to...` boilerplate) while hitting every contract.
+2. **Unified Spelling**: Use **one exact canonical spelling** for the model/product across TDK, headings, prose, and JSON-LD.
+3. **1:1 Module Order & Per-Item `showcase-case`**: Place `<!-- module: <exact-kebab-id> -->` above each top-level `### ...` delimiter in exact planned order, and attach `<!-- showcase-case: id="..." capabilities="C1" input="..." output="..." -->` to every showcase item.
+4. **`How to Use` 3-Step Subheadings**: Always write `### Step 1: <Short Title>`, `### Step 2: <Short Title>`, `### Step 3: <Short Title>`, each followed by a **concise 15–38 word description** (never a bare `1. 2. 3.` list, and never overly long!).
+5. **8–12 Authentic Buyer-Perspective FAQs (Zero Padding!) + Watermark-Free Question**: Write **8–12** genuinely distinct questions thinking from a real US creator/marketer/buyer's hesitation list before paying—**never pad with near-duplicate filler questions**, **always include 1 natural watermark-free export question**, and write thorough, specific **50–95 word answers** (`>= 40` words minimum) in warm `We` / `<Brand Name>` voice.
+6. **Complete Entity-Linked `@graph` JSON-LD**: Link `#webpage` → `#website` & `#app`, link `#app` → `#organization`, write a **distinct objective `SoftwareApplication.description`** (never copy-pasting `WebPage.description`), and include `featureList` + `AggregateOffer`.
 
 ```markdown
 ---
@@ -141,11 +142,11 @@ last_updated: "YYYY-MM-DD"
 
 ### <Product-specific workflow, capability, or quality question visitors genuinely want answered?>
 
-<Warm, conversational 2–3 sentence answer (35–70 words) speaking naturally as We / <Brand Name>, answering clearly in sentence one and adding practical creative guidance.>
+<Warm, conversational 2–4 sentence answer (50–95 words, >= 40 words floor) speaking naturally as We / <Brand Name>, answering clearly in sentence one and adding practical creative guidance.>
 
 ### <Do exported files include a watermark?>
 
-<Warm, reassuring 2–3 sentence answer (35–70 words) confirming that every download is 100% clean and watermark-free, ready for client delivery, social publishing, or editing timelines without extra cleanup.>
+<Warm, reassuring 2–4 sentence answer (50–95 words, >= 40 words floor) confirming that every download is 100% clean and watermark-free, ready for client delivery, social publishing, or editing timelines without extra cleanup.>
 
 *(...8–12 distinct, authentic user-perspective questions total — zero padded duplicates, 50–95 words per answer [>= 40 words hard floor], covering real buyer concerns: specs/aspect ratios, inputs/editing, audio/controls, honest model comparison, watermark-free NLE exports, commercial usage rights, one-time credit billing, US browser access, and asset privacy; zero `Q1:` prefixes...)*
 

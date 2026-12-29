@@ -4,6 +4,26 @@ All customer-facing text inside `<!-- customer-copy:start --> ... <!-- customer-
 
 ---
 
+## 0. Native US SaaS Voice, Anti-Spec-Sheet Standard & Self-Adversarial Review
+
+1. **Think & Write in Native American English (Never Translate the Chinese Plan)**:
+   - Use the Stage 2 Chinese SERP report and website plan strictly as a **fact, keyword, and module inventory**—never mirror Chinese outline structure or fill template `<...>` brackets word-for-word like a form.
+   - Write like a sharp US SaaS product marketer talking directly to a busy American creator, designer, editor, or growth marketer: concrete nouns, active verbs, varied sentence rhythm, and clear buyer payoff.
+2. **Ban Dry Spec-Sheet / Engineering-Manual Prose (Contrast Examples)**:
+   - **Hero Subtitle**:
+     - *Dry Spec-Dump (FAIL)*: *"Supports 4K resolution, multiple aspect ratios, and transparent PNG output. Users can input text prompts or upload reference images for editing."*
+     - *Natural US SaaS (PASS)*: *"Generate crisp 4K product shots, posters, and transparent PNGs right in your browser. Start from a quick text prompt, rough sketch, or existing photo—then adjust lighting and layout in seconds without starting over."*
+   - **Key Features Body**:
+     - *Dry Feature-Restatement (FAIL)*: *"This feature allows users to edit images across multiple turns while preserving proportions and camera angle for consistent commercial results."*
+     - *Natural US SaaS (PASS)*: *"Swap a room backdrop, tighten headline spacing, or shift daylight to golden hour while keeping your product's exact proportions and camera angle locked. You get predictable, client-ready revisions instead of rolling the dice on a brand-new render every round."*
+   - **Use Cases Body**:
+     - *Dry / Generic (FAIL)*: *"E-commerce sellers can use this tool to create product photos and transparent PNG assets for online stores."*
+     - *Natural US SaaS (PASS)*: *"Turn one plain studio photo into a full Shopify launch kit—clean white-background listings, lifestyle scenes, and transparent PNG cutouts ready to drop straight into ad decks before your inventory even hits the warehouse."*
+3. **Mandatory Self-Adversarial Critique Pass (Before Reviewer Handoff)**:
+   - After drafting each page, interrogate every Hero, `H2` subtitle, `Key Features` card, `Use Cases` block, and FAQ: *"Would a real American creator say this out loud? Is any sentence repeating `Supports... / Allows users to... / Generate...` mechanically? Does any line sound stiff, vague, or translated from a Chinese outline?"* Rewrite until every paragraph carries real specificity, varied cadence, and clear conversion pull—while keeping 100% of SEO, depth, and pricing rules intact.
+
+---
+
 ## 1. Unified Canonical Naming & High-CTR Hero 4 Fields
 
 1. **One Canonical Spelling Everywhere**:

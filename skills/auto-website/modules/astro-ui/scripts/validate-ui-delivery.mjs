@@ -82,6 +82,42 @@ function collectDisplayMediaOccurrences(content, ext) {
   return hits;
 }
 
+export function extractBalancedAttrBlocks(source, attrName) {
+  const results = [];
+  const openTagRe = new RegExp(
+    `<([a-zA-Z][a-zA-Z0-9-]*)\\b[^>]*\\b${attrName}\\s*=\\s*(?:["']([^"']+)["']|\\{\\s*["']?([^}"']+)["']?\\s*\\})[^>]*>`,
+    'g'
+  );
+  let match;
+  while ((match = openTagRe.exec(source)) !== null) {
+    const tagName = match[1];
+    const attrValue = (match[2] || match[3] || '').trim();
+    const startIdx = match.index + match[0].length;
+    if (match[0].endsWith('/>')) {
+      results.push({ tagName, attrValue, inner: '' });
+      continue;
+    }
+    const tagRe = new RegExp(`<(\\/)?${tagName}\\b[^>]*>`, 'g');
+    tagRe.lastIndex = startIdx;
+    let depth = 1;
+    let endIdx = source.length;
+    let t;
+    while ((t = tagRe.exec(source)) !== null) {
+      if (t[1]) {
+        depth -= 1;
+        if (depth === 0) {
+          endIdx = t.index;
+          break;
+        }
+      } else if (!t[0].endsWith('/>')) {
+        depth += 1;
+      }
+    }
+    results.push({ tagName, attrValue, inner: source.slice(startIdx, endIdx) });
+  }
+  return results;
+}
+
 export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) {
   const root = path.resolve(projectDir);
   const errors = [];
@@ -520,19 +556,39 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
           '首页 How to Use 模块缺少三步 UI 示意图画布标记 (data-howto-visual="1/2/3")：每步必须渲染「浅色画布 + 居中编码 SaaS UI 示意图 + 内嵌缩略图」，严禁在裸图上方只贴一行文字眉标敷衍'
         );
       }
-      const hasStep1PromptUi = /\bPrompt\b/i.test(combinedHomeSrc);
-      const hasStep2ControlUi =
-        /\b(?:1:1|3:4|4:3|16:9|9:16|1K|2K|4K|720p|1080p|4s|5s|10s)\b/i.test(combinedHomeSrc) &&
-        /\bGenerate\b/i.test(combinedHomeSrc);
-      const hasStep3ExportUi =
-        /\b(?:Download|Export|Save)\b/i.test(combinedHomeSrc) && /<svg\b/i.test(combinedHomeSrc);
-      if (!hasStep1PromptUi || !hasStep2ControlUi || !hasStep3ExportUi) {
+
+      // Isolate ONLY the How-to-Use visual blocks (never match Prompt/Generate/Download from Hero or other sections!)
+      const visualBlocks = extractBalancedAttrBlocks(combinedHomeSrc, 'data-howto-visual');
+      const blockByStep = new Map();
+      for (const b of visualBlocks) {
+        if (/^[123]$/.test(b.attrValue)) blockByStep.set(b.attrValue, b.inner);
+      }
+
+      if (blockByStep.size >= 3) {
+        const v1 = blockByStep.get('1') || '';
+        const v2 = blockByStep.get('2') || '';
+        const v3 = blockByStep.get('3') || '';
         const missingParts = [];
-        if (!hasStep1PromptUi) missingParts.push('Step 1 Prompt 输入框 UI');
-        if (!hasStep2ControlUi) missingParts.push('Step 2 比例/参数选择器与 Generate 按钮 UI');
-        if (!hasStep3ExportUi) missingParts.push('Step 3 Download/Export 按钮与箭头/文件夹 SVG 流程 UI');
+        if (!/\bPrompt\b/i.test(v1)) {
+          missingParts.push('Step 1 visual 块内缺少 Prompt 输入框 UI');
+        }
+        if (
+          !/\b(?:1:1|3:4|4:3|16:9|9:16|1K|2K|4K|720p|1080p|4s|5s|10s)\b/i.test(v2) ||
+          !/\bGenerate\b/i.test(v2)
+        ) {
+          missingParts.push('Step 2 visual 块内缺少比例/参数选择器与 Generate 按钮 UI');
+        }
+        if (!/\b(?:Download|Export|Save)\b/i.test(v3) || !/<svg\b/i.test(v3)) {
+          missingParts.push('Step 3 visual 块内缺少 Download/Export 按钮与箭头/文件夹 SVG 流程 UI');
+        }
+        if (missingParts.length > 0) {
+          errors.push(
+            `首页 How to Use 示意图块内容不达标（${missingParts.join('；')}）：必须在 data-howto-visual="1/2/3" 各自内部绘制真实 HTML/CSS/SVG 产品操作示意图，禁止只放 3 张满幅裸图`
+          );
+        }
+      } else if (!hasDynamicHowToVisual) {
         errors.push(
-          `首页 How to Use 示意图未真实体现三步操作文案（缺少 ${missingParts.join('、')}）：必须用清晰 HTML/CSS/SVG 绘制产品操作示意图并将生成图片嵌为缩略图，禁止放 3 张满幅重复静物图`
+          '首页 How to Use 缺少完整的 data-howto-visual="1"、"2"、"3" 三个独立示意图区块（严禁拿整页其他区域控件充数）'
         );
       }
     }

@@ -73,7 +73,7 @@ export async function ensureGa4WebStream({
   displayName,
   canonicalOrigin,
   apexDomain,
-  timeZone = 'America/Los_Angeles',
+  timeZone = 'Asia/Shanghai',
   currencyCode = 'USD',
   fetchImpl = fetch,
 }) {

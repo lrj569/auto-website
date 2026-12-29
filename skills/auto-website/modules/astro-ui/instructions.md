@@ -58,10 +58,14 @@ Locate the directory containing this `instructions.md` (`<module-dir>`) and run 
 3. **Implement `/`, `/guide`, `/pricing` & Generator Workspace**:
    - Read [references/editorial-and-technical-boundaries.md](./references/editorial-and-technical-boundaries.md).
    - Implement bespoke multi-width sections, custom `PricingSection.tsx` (preserving locked `$9.90/200`, `$29.90/650`, `$49.90/1,200`, `priceId`s, and `createCheckoutSession`), mobile header navigation, full `Try it` asset+prompt prefill, and studio progress/loading state.
-4. **Sync Metadata & Pass Strict Delivery Gate** *(Never run `astro build` / `npm run build` automatically)*:
+4. **Sync Metadata, Pass Static & Rendered-UI Visual Gates** *(Never run `astro build` / `npm run build` automatically)*:
    ```bash
    node "<target-project>/scripts/content-metadata.mjs"
    node "<module-dir>/scripts/validate-ui-delivery.mjs" --project "<target-project>"
+   node "<module-dir>/scripts/verify-rendered-ui.mjs" --project "<target-project>"
+   ```
+   - Inspect the generated `.site-workspace/ui-review/how-to-use.png`, `key-features.png`, and `home-full.png` screenshots directly to confirm clean visual balance (no postage-stamp multi-image cards, no white-box fake-checkerboard PNGs, and crystal-clear `How to Use` UI diagrams), fix any visual defect, then mark completion:
+   ```bash
    node "<skill-dir>/scripts/site-state.mjs" update-stage --project "<target-project>" --stage ui_development --status completed
    ```
 
