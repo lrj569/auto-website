@@ -261,7 +261,9 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
 
   const detectedWidthTiers = new Set();
   let hasIntersectionObserverReveal = false;
+  let hasDesktopRevealCss = false;
   let hasMobileMotionDisableCss = false;
+  let homeRevealAttrCount = 0;
   let videoTagCount = 0;
   let homeBodyVideoCount = 0;
   let guideVideoCount = 0;
@@ -296,6 +298,24 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
 
     if (content.includes('IntersectionObserver') && /rootMargin|data-reveal|reveal/i.test(content)) {
       hasIntersectionObserverReveal = true;
+    }
+
+    if (
+      (ext === '.css' || ext === '.astro') &&
+      /\[data-reveal\b/.test(content) &&
+      /(?:opacity\s*:\s*0(?:\s|;|})|translate(?:Y|X|3d)\()/i.test(content) &&
+      /\b(?:transition|animation)\s*:/i.test(content)
+    ) {
+      hasDesktopRevealCss = true;
+    }
+
+    if (
+      rel === 'src/pages/index.astro' ||
+      rel.startsWith('src/components/page-views/home/') ||
+      rel.startsWith('components/home/')
+    ) {
+      const revealAttrs = content.match(/\bdata-reveal(?:\s*=|[\s>/>])/g) || [];
+      homeRevealAttrCount += revealAttrs.length;
     }
 
     if (
@@ -395,6 +415,16 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
   if (!hasIntersectionObserverReveal) {
     errors.push('缺少桌面端模块即将进入视口时的 IntersectionObserver 预触发入场动画机制');
   }
+  if (!hasDesktopRevealCss) {
+    errors.push(
+      '缺少桌面端 [data-reveal] 的真实入场初始态与过渡样式（需包含 opacity: 0 / transform 位移与 transition 过渡，不能只有移动端关闭规则而桌面端完全静止）'
+    );
+  }
+  if (homeRevealAttrCount < 3) {
+    errors.push(
+      `首页主要模块未真正挂载入场动效（当前仅检测到 ${homeRevealAttrCount} 处 data-reveal，至少需 >= 3 个模块/区域）：不能只在脚本里写空的 IntersectionObserver 占位`
+    );
+  }
   if (!hasMobileMotionDisableCss) {
     errors.push('缺少移动端 (<768px) 及 prefers-reduced-motion 关闭模块入场动画的样式保障');
   }
@@ -477,9 +507,32 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
       ].filter((f) => existsSync(f));
       const combinedHomeSrc = homeFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
       const howToStepMarkers = combinedHomeSrc.match(/data-howto-step=/g) || [];
-      if (howToStepMarkers.length < 3) {
+      const hasDynamicHowToStep = /data-howto-step=\{/.test(combinedHomeSrc);
+      const howToVisualMarkers = combinedHomeSrc.match(/data-howto-visual=/g) || [];
+      const hasDynamicHowToVisual = /data-howto-visual=\{/.test(combinedHomeSrc);
+      if (howToStepMarkers.length < 3 && !hasDynamicHowToStep) {
         errors.push(
-          '首页 How to Use 模块缺少与三步文案一一对应的真实 SaaS 工作流 UI 复合卡片标记 (data-howto-step="1/2/3")：严禁只摆 3 张与下方输入模式/分辨率时长/导出文案脱节的裸图片，必须在每张演进画面外包裹对应步骤的清晰 HTML/SVG 交互标签（输入模式与 Prompt、时长/分辨率参数芯片、播放器音轨与无水印 MP4 导出角标）'
+          '首页 How to Use 模块缺少三步工作流卡片标记 (data-howto-step="1/2/3")：严禁只摆 3 张与下方步骤文案脱节的满幅静物照片'
+        );
+      }
+      if (howToVisualMarkers.length < 3 && !hasDynamicHowToVisual) {
+        errors.push(
+          '首页 How to Use 模块缺少三步 UI 示意图画布标记 (data-howto-visual="1/2/3")：每步必须渲染「浅色画布 + 居中编码 SaaS UI 示意图 + 内嵌缩略图」，严禁在裸图上方只贴一行文字眉标敷衍'
+        );
+      }
+      const hasStep1PromptUi = /\bPrompt\b/i.test(combinedHomeSrc);
+      const hasStep2ControlUi =
+        /\b(?:1:1|3:4|4:3|16:9|9:16|1K|2K|4K|720p|1080p|4s|5s|10s)\b/i.test(combinedHomeSrc) &&
+        /\bGenerate\b/i.test(combinedHomeSrc);
+      const hasStep3ExportUi =
+        /\b(?:Download|Export|Save)\b/i.test(combinedHomeSrc) && /<svg\b/i.test(combinedHomeSrc);
+      if (!hasStep1PromptUi || !hasStep2ControlUi || !hasStep3ExportUi) {
+        const missingParts = [];
+        if (!hasStep1PromptUi) missingParts.push('Step 1 Prompt 输入框 UI');
+        if (!hasStep2ControlUi) missingParts.push('Step 2 比例/参数选择器与 Generate 按钮 UI');
+        if (!hasStep3ExportUi) missingParts.push('Step 3 Download/Export 按钮与箭头/文件夹 SVG 流程 UI');
+        errors.push(
+          `首页 How to Use 示意图未真实体现三步操作文案（缺少 ${missingParts.join('、')}）：必须用清晰 HTML/CSS/SVG 绘制产品操作示意图并将生成图片嵌为缩略图，禁止放 3 张满幅重复静物图`
         );
       }
     }
@@ -568,6 +621,8 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
       videoTagCount,
       widthTiers: [...detectedWidthTiers],
       hasIntersectionObserverReveal,
+      hasDesktopRevealCss,
+      homeRevealAttrCount,
       hasMobileMotionDisableCss,
     },
   };

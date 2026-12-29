@@ -9,7 +9,10 @@
    - All video play/pause and mute/unmute overlays across the entire site must share **one cohesive pure-icon visual language** (clean vector `<Play>` / `<Pause>` / `<Volume2>` / `<VolumeX>` SVG icons inside refined minimal buttons—never text-stuffed play buttons, never `SILENT PREVIEW` watermarks, and **never `Sample Preview` / `Sample Output` / `Demo Preview` / `Mock Preview` badges**).
 3. **`Key Features` & `How to Use` Mandatory Visuals**:
    - **`Key Features`**: Render 1 dedicated visual demonstration per `H3` capability (video on video sites; high-res image or motion-explanation video on image sites). When a capability transforms starting material(s), render the paired starting asset(s) alongside the result.
-   - **`How to Use`**: Pair the 3 dedicated generated progression images (`Step 1`, `Step 2`, `Step 3`) with **crisp coded HTML/CSS/SVG SaaS Workflow UI overlays** (`data-howto-step="1|2|3"`) that render the real readable controls described in each step's heading and copy (input modality tabs & prompt box for Step 1; resolution/duration/aspect-ratio chips & ordered beats for Step 2; player timeline, audio-sync waveform & watermark-free export badge for Step 3)—never bare `<img>` cards with disconnected objects and never AI-painted garbled UI screenshots.
+   - **`How to Use`**: Render 3 **UI-first coded SaaS Workflow Diagram cards** (`data-howto-step="1|2|3"` + `data-howto-visual="1|2|3"`) where crisp HTML/CSS/SVG product UI is the visual hero on a clean light/tinted stage and each step's generated image is embedded as a focused thumbnail inside the UI—**never 3 full-bleed raw `<img>` photos with just an eyebrow badge on top, and never AI-painted garbled UI screenshots**:
+     - **Step 1**: Centered white `Prompt` card with bordered readable prompt text + text cursor `|` (plus mode/model pills if in copy) right beside the compact Step 1 reference/source thumbnail `<img>`.
+     - **Step 2**: Centered white Settings card with the compact Step 2 subject thumbnail `<img>` at top, proportional frame/parameter selector boxes (`1:1` / `3:4` / `16:9` or resolution/duration chips matching Step 2 copy, with one active), and a primary `Generate` button with an SVG pointer cursor.
+     - **Step 3**: Centered horizontal export flow with the finished Step 3 output thumbnail `<img>` on the left → primary `Download` button + SVG arrow `→` in the middle → SVG folder/file-save icon on the right containing the saved preview.
 
 ---
 
@@ -52,7 +55,11 @@
 ## 4. PricingSection, Dual-Device Motion & Template Compatibility
 
 - **Locked Pricing Four-Factor Contract**: Preserve `200 Credits / $9.90 / PRD26K9ENRLEGHT8F`, `650 Credits / $29.90 / Most Popular / PRD268A1OS6MYWDHY`, `1,200 Credits / $49.90 / PRD26WTWXCD0TUOJ3` in `configs/generated-pricing.json` and `createCheckoutSession` in `PricingSection.tsx`; freely redesign visuals and 4–6 truthful bullets (zero fake strikethrough prices, concurrent job tiers, 24/7 support, or API claims).
+- **Layout-First Aspect Ratio & Visual Density Balance**:
+  - Do not force every section into uniform 3-column card grids; match layout to content (Bento asymmetric cards, alternating split rows, interactive tabbed stages, staggered galleries, or balanced grids).
+  - Lock each slot's layout width/height first, then generate images in matching `aspect_ratio` so rows stay visually balanced without giant dead white voids or postage-stamp multi-image thumbnails squeezed into narrow columns.
+  - Transparent-PNG feature demos must use genuine alpha-transparent cutouts—never a solid white rectangle pasted over a checkerboard background.
 - **Desktop Pre-Viewport Motion / Mobile Zero-Motion & Poster-Only Video**:
-  - Desktop (`>= 1024px`, `no-preference`): `IntersectionObserver` pre-viewport entrance transitions; pause offscreen videos.
+  - Desktop (`>= 1024px`, `no-preference`): Attach `data-reveal` to at least 3 major Homepage sections/modules with real initial hidden/offset CSS (`[data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease; }` → `[data-reveal="visible"] { opacity: 1; transform: none; }`) driven by `IntersectionObserver` (`rootMargin` lookahead) plus subtle card/button hover micro-interactions; pause offscreen videos.
   - Mobile (`< 768px`): `[data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }`; videos show `.webp` `poster` + pure Icon tap-to-play (`preload="none"`, zero mobile autoplay).
 - **Astro Standards**: No `fonts.googleapis.com` in `BaseLayout.astro`, no `client:only`, register `/guide` in `src/config/page-policies.json`, and run `node scripts/content-metadata.mjs` before `validate-ui-delivery.mjs`.
