@@ -8,7 +8,9 @@ Save the reviewer's output verbatim to `.site-workspace/copy/<slug>-copy-review.
 
 ## 1. Four Audit Dimensions (100 Points Total)
 
-1. **Official Core Spec & Modality Parity (`35 pts`)**:
+> **Reviewer Anti-Downgrade Guardrail (Read First)**: Every site built in this workflow—whether a Pre-API Launch model-keyword site or any functional demand-keyword site—is a **live commercial cloud SaaS product** that directly generates and exports the finished deliverable matching `--keyword`'s search intent. **Never** criticize a Title, H1, or CTA for "making visitors expect direct generation", and **never** ask the writer to water down the product into `"preview-only"`, `"only previews/downloads a brief"`, or `"cannot generate directly"` disclaimers!
+
+1. **Official Core Spec / Core Search-Intent Capability Parity (`35 pts`)**:
    - Cross-check `<slug>-home.md` directly against the official first-party source (`official-source.json`) and SERP evidence (`serper-evidence.json`)—do **not** rely solely on the plan if the plan downplayed an official flagship spec!
    - Check every buyer-decisive official spec for the target model category:
      - **Video models**: max single-pass clip duration (e.g. `30s`), native peak resolution (`Native 4K`) + standard HD tiers (`720p / 1080p`), frame rate (`24fps`), all supported input modalities (`Text`, `Image`, `Video Reference`, `Audio Reference`), keyframe anchoring (`First & Last Frame`), clip editing/continuation, and native multi-language dialogue/foley.

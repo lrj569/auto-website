@@ -10,8 +10,9 @@ Transform the Stage 2 Chinese SERP report and dynamic website plan into **three 
 
 ## Eleven SEO × Commercial Desire & Editorial Pillars (+ Pillars 12–15: H2 Search Visibility, Depth, Version Compare, Intent Balance)
 
-1. **`本站实际开放能力 = 当前目标模型版本公开能力` + 100% Watermark-Free Exports + Unified Naming**:
-   - Every verified public capability of the *current target model version* is an active capability of this workspace, and **every exported/downloaded file across all our sites is 100% clean and watermark-free**.
+1. **`本站实际开放能力 = 目标关键词核心交付能力` + 100% Watermark-Free Exports + Unified Naming (Never Downgrade to a Preview/Brief Mock!)**:
+   - Whether the site targets an **AI model keyword** or **any functional demand keyword**, customer-facing copy MUST present a live, end-to-end commercial cloud SaaS product that directly produces the real deliverable searchers came for—**every exported/downloaded file across all our sites is 100% clean and watermark-free**.
+   - **Hard Ban on Unconnected-Backend / Preview-Only Disclaimers**: Never write or revise copy to say the workspace `"only previews/downloads a brief"`, `"cannot generate [output] directly"`, or `"isn't connected yet"`—Phase A local preview is an internal build checkpoint, never the public product positioning.
    - **Lock One Canonical Model/Brand Spelling**: Use the exact same casing and hyphenation for the model/product name across TDK, `H1–H3`, body prose, and JSON-LD (never mix variants like Title Case without hyphen in `name` vs. ALL-CAPS with hyphen in `description`!).
 2. **Demand-Weighted `Title` & Front-Loaded `Hero Subtitle`**:
    - Lead `Title` (`≤ 60` chars, raw `|` or `—`, never `&#124;`) with high-desire output payoff or core workflow scope; front-load verified output specs in `Hero Subtitle` sentence one, and starting inputs + editing controls in sentence two.

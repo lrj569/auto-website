@@ -44,6 +44,10 @@ const BANNED_DEFENSIVE_ANTI_MARKETING = [
   /\bnot\s+specified\s+here\b/i,
   /\bthis\s+(?:site|workspace|generator|website|page)\s+(?:offers?|uses?|provides?|supports?)\b/i,
   /\b(?:sample\s+(?:previews?|outputs?|videos?|clips?|reels?|renders?|takes?|frames?|images?|results?|footage|demos?)|demo\s+(?:previews?|outputs?|videos?|clips?|reels?|renders?|results?|footage)|preview\s+(?:samples?|demos?|mocks?)|(?:mock|simulated|placeholder|illustrative)\s+(?:previews?|outputs?|videos?|clips?|renders?|results?))\b/i,
+  /\b(?:generation|rendering|backend|model\s+api)\s+(?:isn['’]?t|is\s+not)\s+(?:connected|wired|live)\s*(?:yet)?\b/i,
+  /\b(?:cannot|can['’]?t|does\s+not|doesn['’]?t)\s+generate\s+(?:videos?|images?|photos?|audio|music|speech|outputs?)\s+(?:directly|yet)\b/i,
+  /\bonly\s+previews?\s+(?:a\s+|your\s+)?(?:storyboard\s+brief|prompt\s+brief|json\s+brief|text\s+brief)\b/i,
+  /\b(?:interactive\s+preview\s+only|preview-only\s+(?:workspace|tool|demo)|save\s+brief|download\s+(?:a\s+|your\s+)?\.?json\s+brief)\b/i,
 ];
 
 const BANNED_WORKFLOW_JARGON = [

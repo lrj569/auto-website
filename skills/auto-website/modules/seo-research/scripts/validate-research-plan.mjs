@@ -22,6 +22,23 @@ const FORBIDDEN_UI_MEDIA_LEAK_PATTERNS = [
   { pattern: /(?:桌面|PC|左侧|右侧)[^。\n]{0,12}(?:两栏|双栏|三列|四列|\d{2}%)/, reason: '包含分栏或宽度百分比等界面布局描述（应归属第四阶段界面设计）' },
 ];
 
+// Hard guard against self-sabotaging SaaS positioning into an unconnected preview / offline brief-download mock
+// (Preserves 100% freedom for legitimate demand keywords such as AI Storyboard/Script/Prompt/Image/Audio/Video tools)
+const FORBIDDEN_MOCK_DOWNGRADE_PATTERNS = [
+  {
+    pattern: /(?:避免|防止|以免)让?访客误以为[^。\n]{0,35}(?:能生成|已经能|已接入|直接生成)/,
+    reason: '严禁因 Phase A 尚未切换线上后端接口就自废产品定位（本站面向访客始终是真实可用的云端 SaaS 产品，不得写“避免让访客误以为已经能生成”）',
+  },
+  {
+    pattern: /(?:生成器|工作台|首屏|本站|首页定位)[^。\n]{0,25}(?:只做交互预览|仅做交互预览|只能预览[^。\n]{0,12}(?:不能|无法)(?:直接)?生成|暂未接入真实生成|(?:用|以)?下载[^。\n]{0,12}(?:brief|json|草稿|分镜稿)替代(?:真实)?生成)/i,
+    reason: '严禁将真实云端 SaaS 工作台降级为“只做交互预览 / 不能直接生成 / 下载草稿替代生成”，请按关键词的真实搜索意图交付完整产品能力定位',
+  },
+  {
+    pattern: /\b(?:save\s+brief|download\s+(?:a\s+|your\s+)?\.?json\s+brief|generation\s+isn['’]?t\s+connected)\b/i,
+    reason: '严禁规划离线 Save brief / JSON brief 下载或接口未连接提示替代真实云端产品能力',
+  },
+];
+
 const MODULE_ID_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const CAPABILITY_ID_RE = /^C\d+$/i;
 
@@ -175,7 +192,11 @@ export function runQualityGates({ reportText, planText, planFm, evidence, review
   }
   const sec1 = extractSection(planText, '1.');
   if (!/标准写法/.test(sec1)) errors.push('规划报告第 1 节缺少「标准写法」命名锁定。');
-  if (!/非官方|not affiliated/i.test(sec1)) errors.push('规划报告第 1 节缺少非官方声明（not affiliated）。');
+  if (isModelLike) {
+    if (!/非官方|not affiliated/i.test(sec1)) errors.push('规划报告第 1 节缺少非官方声明（not affiliated）。');
+  } else if (!/非官方|not affiliated|独立品牌|独立工具|自有品牌|independent/i.test(sec1)) {
+    errors.push('规划报告第 1 节缺少品牌身份说明（第三方模型词填非官方声明 not affiliated；通用需求词可填独立品牌/独立工具站声明）。');
+  }
   if (!/2\.4|信息增量/.test(planText)) errors.push('规划报告缺少 2.4《信息增量计划》。');
 
   // F. Plan §5 internal-link anchor clusters
@@ -294,6 +315,16 @@ export function validateResearchAndPlan({
   for (const rule of FORBIDDEN_UI_MEDIA_LEAK_PATTERNS) {
     if (rule.pattern.test(planText)) {
       errors.push(`规划报告职责越界：${rule.reason}`);
+    }
+  }
+
+  // 2a. Hard SaaS Positioning Gate: Never downgrade product into an unconnected preview / offline brief mock
+  for (const rule of FORBIDDEN_MOCK_DOWNGRADE_PATTERNS) {
+    if (rule.pattern.test(reportText)) {
+      errors.push(`调研报告产品定位降级拦截：${rule.reason}`);
+    }
+    if (rule.pattern.test(planText)) {
+      errors.push(`规划报告产品定位降级拦截：${rule.reason}`);
     }
   }
 
