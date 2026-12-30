@@ -129,7 +129,7 @@ export async function verifyRenderedUi({
     const browser = await chromium.launch({ channel: 'chrome', headless: true });
 
     try {
-      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
       await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 45_000 });
       await page.waitForTimeout(600);
 

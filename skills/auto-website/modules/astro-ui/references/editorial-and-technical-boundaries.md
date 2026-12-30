@@ -20,7 +20,7 @@
 
 1. **Preserve Real Backend Generation & Auth Hooks**:
    - `components/generator-common/generator.tsx` must retain `api` (`@/lib/api`), authentication checks (`useUser`, `openSignIn` / `useAuthModal`), and credit-upgrade modal flows.
-   - **Strictly Forbidden**: Replacing generation with offline `.json` brief downloads (`Save brief`) or `"generation isn't connected yet"` notices.
+   - **Strictly Forbidden**: Replacing generation with offline `.json` brief downloads (`Save brief`), `"generation isn't connected yet"` notices, or fake `"Local interaction preview / No video was submitted / no credits were used"` screens that bypass sign-in and `@/lib/api`.
 2. **Universal `Try it` Prefills Assets + Prompt + Parameters**:
    - Every `Try it` action across Homepage (`Showcase`, `Key Features`) and `/guide` (`5 Prompt Examples`) navigates/scrolls smoothly to `#tool` (`/?case=<case-id>#tool` or custom event).
    - When `#tool` receives a case ID, it must populate:
@@ -59,7 +59,7 @@
   - Do not force every section into uniform 3-column card grids; match layout to content (Bento asymmetric cards, alternating split rows, interactive tabbed stages, staggered galleries, or balanced grids).
   - Lock each slot's layout width/height first, then generate images in matching `aspect_ratio` so rows stay visually balanced without giant dead white voids or postage-stamp multi-image thumbnails squeezed into narrow columns.
   - Transparent-PNG feature demos must use genuine alpha-transparent cutouts—never a solid white rectangle pasted over a checkerboard background.
-- **Desktop Pre-Viewport Motion / Mobile Zero-Motion & Poster-Only Video**:
-  - Desktop (`>= 1024px`, `no-preference`): Attach `data-reveal` to at least 3 major Homepage sections/modules with real initial hidden/offset CSS (`[data-reveal] { opacity: 0; transform: translateY(18px); transition: opacity 0.55s ease, transform 0.55s ease; }` → `[data-reveal="visible"] { opacity: 1; transform: none; }`) driven by `IntersectionObserver` (`rootMargin` lookahead) plus subtle card/button hover micro-interactions; pause offscreen videos.
+- **Desktop In-Viewport Staggered Motion / Mobile Zero-Motion & Poster-Only Video**:
+  - Desktop (`>= 1024px`, `no-preference`): Attach `data-reveal` to both section headings and individual cards/feature rows/step cards (`>= 6` targets on Homepage) with perceptible initial offset & smooth spring-out easing (`[data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1); }` → `[data-reveal="visible"] { opacity: 1; transform: none; }`, plus sibling `transition-delay` stagger `0ms / 80ms / 160ms`) driven by `IntersectionObserver` **inside the visible viewport** (`threshold: 0.12` or negative bottom `rootMargin: '0px 0px -8% 0px'`—**never** positive bottom `rootMargin` lookahead that finishes off-screen!) plus subtle card/button hover micro-interactions; pause offscreen videos. Under `prefers-reduced-motion: reduce`, reset `[data-reveal]` only (never `* { transition: none !important }`).
   - Mobile (`< 768px`): `[data-reveal] { opacity: 1 !important; transform: none !important; transition: none !important; }`; videos show `.webp` `poster` + pure Icon tap-to-play (`preload="none"`, zero mobile autoplay).
 - **Astro Standards**: No `fonts.googleapis.com` in `BaseLayout.astro`, no `client:only`, register `/guide` in `src/config/page-policies.json`, and run `node scripts/content-metadata.mjs` before `validate-ui-delivery.mjs`.

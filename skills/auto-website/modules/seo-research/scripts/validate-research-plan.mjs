@@ -373,9 +373,14 @@ export function validateResearchAndPlan({
     .map((cells) => (cells[1] || '').replace(/`/g, '').trim())
     .filter(Boolean);
 
-  if (plannedModuleIds.length < 6) {
+  const isModelKeyword = planFm?.keyword_kind === 'model' || planFm?.keyword_kind === 'mixed';
+  const minModulesRequired = isModelKeyword ? 8 : 6;
+
+  if (plannedModuleIds.length < minModulesRequired) {
     errors.push(
-      `第 2.2 节《当站最优首页模块动态编排推演》缺少有效模块规划表或模块过少（至少需含 hero、key-features、定制模块及尾部锚点共 ≥ 6 项，当前检测到 ${plannedModuleIds.length} 项）。`
+      isModelKeyword
+        ? `第 2.2 节《当站最优首页模块动态编排推演》模块过于单薄（模型/平台词至少需 ≥ 8 项模块，覆盖 hero、showcase、key-features、use-cases、how-to-use、差异化认知/灵感模块及尾部锚点，当前仅 ${plannedModuleIds.length} 项，严禁偷懒排成 7 模块极简骨架）。`
+        : `第 2.2 节《当站最优首页模块动态编排推演》缺少有效模块规划表或模块过少（至少需含 hero、key-features、定制模块及尾部锚点共 ≥ 6 项，当前检测到 ${plannedModuleIds.length} 项）。`
     );
   } else {
     const seenIds = new Set();
@@ -398,6 +403,14 @@ export function validateResearchAndPlan({
       if (!plannedModuleIds.includes(requiredAnchor)) {
         errors.push(`第 2.2 节首页模块规划必须保留核心锚点模块 "${requiredAnchor}"。`);
       }
+    }
+    if (
+      isModelKeyword &&
+      !plannedModuleIds.some((id) => /(?:use-case|scenario|application|who-is-it-for|for-creators)/i.test(id))
+    ) {
+      errors.push(
+        '第 2.2 节模型/综合创作词首页规划缺少应用场景模块（如 `use-cases`）：必须为不同付费人群（如商品广告、短片叙事、社媒短视频、角色动画等）提供明确场景承接。'
+      );
     }
   }
 

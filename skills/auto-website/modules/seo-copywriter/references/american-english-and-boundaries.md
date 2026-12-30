@@ -13,9 +13,10 @@ All customer-facing text inside `<!-- customer-copy:start --> ... <!-- customer-
    - **Hero Subtitle**:
      - *Dry Spec-Dump (FAIL)*: *"Supports 4K resolution, multiple aspect ratios, and transparent PNG output. Users can input text prompts or upload reference images for editing."*
      - *Natural US SaaS (PASS)*: *"Generate crisp 4K product shots, posters, and transparent PNGs right in your browser. Start from a quick text prompt, rough sketch, or existing photo—then adjust lighting and layout in seconds without starting over."*
-   - **Key Features Body**:
+   - **Key Features Body (Must Combine Buyer Benefit / Pain Solved + Concrete Scene — Never Pure Camera-Manual Notes!)**:
      - *Dry Feature-Restatement (FAIL)*: *"This feature allows users to edit images across multiple turns while preserving proportions and camera angle for consistent commercial results."*
-     - *Natural US SaaS (PASS)*: *"Swap a room backdrop, tighten headline spacing, or shift daylight to golden hour while keeping your product's exact proportions and camera angle locked. You get predictable, client-ready revisions instead of rolling the dice on a brand-new render every round."*
+     - *Camera-Note Without Buyer Payoff (FAIL)*: *"Follow a skater through the approach, drop to wheel height at takeoff, and stay with the board through the landing across a 30-second shot."* (Vivid picture, zero explanation of why a longer single take saves the user real work!)
+     - *Natural US SaaS With Clear Buyer Payoff (PASS)*: *"Generate up to 30 seconds in a single pass—eliminating the headache of stitching several short clips together and trying to match their lighting, movement, and audio afterward. Introduce a character, build tension, and let a full product reveal or dialogue beat play out naturally."*
    - **Use Cases Body**:
      - *Dry / Generic (FAIL)*: *"E-commerce sellers can use this tool to create product photos and transparent PNG assets for online stores."*
      - *Natural US SaaS (PASS)*: *"Turn one plain studio photo into a full Shopify launch kit—clean white-background listings, lifestyle scenes, and transparent PNG cutouts ready to drop straight into ad decks before your inventory even hits the warehouse."*
@@ -61,12 +62,12 @@ Stage 4 renders `How to Use` as three clean step cards. Therefore:
      - Instant US/global browser access (no region lockouts, VPNs, or local GPU) and uploaded asset privacy / independent platform transparency.
 2. **Mandatory Watermark-Free Export Reassurance**:
    - Every site we build exports **100% clean, watermark-free files** across every credit tier. Always include **1 natural watermark question** in Homepage FAQ confirming that downloaded outputs carry zero platform watermarks and drop straight into editing timelines, client decks, or ad campaigns.
-3. **Thorough, Natural American Advisor Depth (`50–95 words`, `>= 40` words floor, 2–4 smooth sentences per answer)**:
-   - **Why skimpy 25-word FAQs fail**: Two-line answers that merely repeat a Hero tagline leave real buyers with unanswered follow-up doubts. Give the direct answer in sentence one, then follow through with real parameters, supported formats, practical trade-offs, or workflow advice.
-   - **Speak in Warm Brand Voice (`We` or `<Brand Name>`)**: Strictly ban detached third-person meta-phrases (`This site offers`, `This workspace offers`, `This generator uses`, `listed here`, `not specified here`) and ban nagging budget lectures.
-   - **Contrast — Robotic vs. Warm Natural US SaaS Answer**:
-     - *Robotic / Cold (FAIL)*: *"No. This workspace offers one-time credit packs starting at $9.90 for 200 credits."*
-     - *Warm / Natural US SaaS (PASS)*: *"We offer simple one-time credit packs starting at $9.90 for 200 credits rather than a free tier or recurring monthly plan. Unused credits stay in your account permanently, so you can test drafts today and come back for final high-resolution exports whenever your next project comes up."*
+3. **Question-Matched Elastic Depth (`20–85 words`, `>= 18` words floor, `>= 32` words average — Zero Word-Count Padding!)**:
+   - **Match Answer Length to Question Complexity**: Simple factual questions (like watermark-free exports or browser installation) should be answered **crisply in `20–40` words and stop**—never bolt on unrelated filler sentences just to pad length! Complex parameter/workflow questions (reference limits, keyframe rules, resolution strategy) deserve `45–85` words of practical clarity.
+   - **Speak in Warm Brand Voice (`We` or `<Brand Name>`) & Positive Commercial Tone**: Strictly ban detached third-person meta-phrases (`This site offers`, `This workspace offers`, `listed here`) and ban scolding compliance-lawyer lectures on commercial rights.
+   - **Contrast — Padded Filler vs. Crisp Natural US SaaS Answer**:
+     - *Padded With Unrelated Filler (FAIL)*: *"All video downloads are watermark-free, ready for your editing timeline without cropping. Before sending a file to a client, listen through the final second for any audio you want to trim."* (Unrelated audio-trimming padding tacked onto a watermark question!)
+     - *Crisp & Complete (PASS)*: *"No. Every video you download is completely watermark-free across all credit packs, so you can drop the full frame straight into Premiere Pro, Final Cut, or client ad deliveries without cropping out overlays."*
 
 ---
 

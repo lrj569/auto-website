@@ -33,6 +33,11 @@ const STALE_OR_FAKE_UI_ARTIFACTS = [
     pattern: /\bSave\s+brief\b|generation\s+isn['’]t\s+connected\s+yet/i,
     reason: '严禁将首屏真实生成工作台篡改为离线下载 JSON (Save brief) 或未连接提示',
   },
+  {
+    pattern: /\b(?:Local\s+interaction\s+preview|No\s+(?:video|image|task|job)s?\s+(?:was|were)\s+submitted|no\s+credits\s+were\s+used)\b/i,
+    reason:
+      '严禁将首屏工作台生成按钮做成“Local interaction preview / No video was submitted / no credits were used”假本地预览，未登录点击必须弹出登录框、已登录必须走真实 API',
+  },
 ];
 
 function walkFiles(dir, exts = new Set(['.astro', '.tsx', '.ts', '.jsx', '.js', '.css', '.mjs'])) {
@@ -332,8 +337,35 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
     if (wideStageTierRe.test(content)) detectedWidthTiers.add('wide-stage');
     if (editorialTierRe.test(content)) detectedWidthTiers.add('editorial-focus');
 
-    if (content.includes('IntersectionObserver') && /rootMargin|data-reveal|reveal/i.test(content)) {
+    if (content.includes('IntersectionObserver') && /rootMargin|threshold|data-reveal|reveal/i.test(content)) {
       hasIntersectionObserverReveal = true;
+      // Block positive bottom rootMargin (e.g. '0px 0px 150px 0px' or '0px 0px 10% 0px') which fires reveal animations off-screen below the monitor
+      const positiveBottomMarginMatch = content.match(
+        /rootMargin\s*:\s*['"`]\s*-?\d+(?:px|%)?\s+-?\d+(?:px|%)?\s+\+?([1-9]\d*)(px|%)/
+      );
+      if (positiveBottomMarginMatch) {
+        errors.push(
+          `${rel}: IntersectionObserver 的底部 rootMargin 被设为了正数 (+${positiveBottomMarginMatch[1]}${positiveBottomMarginMatch[2]})，会导致入场动画在屏幕底边下方的盲区提前播完、人眼完全看不见！请改为负底部边距（如 "0px 0px -8% 0px"）或 threshold: 0.12`
+        );
+      }
+    }
+
+    if (
+      ext === '.css' &&
+      /prefers-reduced-motion\s*:\s*reduce[\s\S]{0,180}\*\s*\{[^}]*transition\s*:\s*none\s*!important/i.test(content)
+    ) {
+      errors.push(
+        `${rel}: prefers-reduced-motion 下禁止使用通配符 "* { transition: none !important }" 一刀切杀死全站所有按钮悬停与交互过渡（在关闭了系统窗口动画的 Windows 电脑上会导致整站完全死板），仅针对 [data-reveal] 重置滚动位移即可`
+      );
+    }
+
+    if (
+      ext === '.css' &&
+      /\.(?:source|mini|thumb)[^{]{0,40}\.player\s*\{[^}]{0,140}max-width\s*:\s*(?:1\d\d|2[0-5]\d)px/i.test(content)
+    ) {
+      errors.push(
+        `${rel}: 禁止把带全套播放/进度/音量/全屏控件的 <video> 播放器硬塞进 <260px 的邮票小框里，请改用并排/切换宽舞台或简洁的参考封面缩略图胶囊`
+      );
     }
 
     if (

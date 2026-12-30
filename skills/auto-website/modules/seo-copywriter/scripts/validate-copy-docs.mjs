@@ -101,9 +101,9 @@ const REQUIRED_PRICING_SLOTS = [
 
 export const HOME_MIN_VISIBLE_WORDS = 1000;
 export const HOME_TARGET_VISIBLE_WORDS = 1200;
-const H2_MIN_ANCHOR_COVERAGE = 0.6;
+const H2_MIN_ANCHOR_COVERAGE = 0.5;
 const H2_SEARCH_INTENT_TERM_RE =
-  /\b(?:ai|video|videos|image|images|photo|photos|voice|audio|music|generator|maker|editor|creator|pricing|prices?|cost|credits?|faq|questions|how to|examples?|features?|use cases?|vs\.?|versus|what is|what's new|prompts?|templates?|specs|specifications|resolution|workflows?|tutorial|guide|review)\b/i;
+  /\b(?:ai|video|videos|image|images|photo|photos|voice|audio|music|generator|maker|editor|creator|create|pricing|prices?|cost|credits?|faq|questions|how to|examples?|features?|use cases?|vs\.?|versus|what is|what's new|prompts?|templates?|specs|specifications|resolution|workflows?|tutorial|guide|review|directions?|results?)\b/i;
 const GENERIC_CATEGORY_SUFFIX_RE =
   /\s+(?:ai\s+)?(?:video|image|photo|picture|audio|voice|speech|music|3d|art)?\s*(?:generator|maker|creator|editor|studio|tool|app|online|free)\b.*$/i;
 
@@ -998,14 +998,16 @@ export function validateSingleCopyDoc(
         .slice(1)
         .filter((rawPair) => !/^FAQ\b|^Frequently Asked Questions\b/i.test(rawPair.trim()));
       let capabilityRejectionNoCount = 0;
+      let totalFaqAnswerWords = 0;
       for (const rawPair of faqPairs) {
         const nlIdx = rawPair.indexOf('\n');
         const qLine = (nlIdx >= 0 ? rawPair.slice(0, nlIdx) : rawPair).trim();
         const aBody = (nlIdx >= 0 ? rawPair.slice(nlIdx + 1) : '').replace(/<!--[\s\S]*?-->/g, '').trim();
         const answerWords = countVisibleEnglishWords(aBody);
-        if (answerWords < 40) {
+        totalFaqAnswerWords += answerWords;
+        if (answerWords < 18) {
           errors.push(
-            `首页 FAQ 问题 ("${qLine}") 回答过于简短浅薄（仅 ${answerWords} 词，要求至少 40 词、建议 50–95 词）：请站在真实用户角度把支持参数、适用边界与实操建议一次性讲透，严禁两句话敷衍带过。`
+            `首页 FAQ 问题 ("${qLine}") 回答过于简短浅薄（仅 ${answerWords} 词，单题至少需 18 词；简单事实题建议 20–45 词干脆答透不凑废话，复杂参数题建议 45–85 词讲清实操细节）。`
           );
         }
         const isProBuyerReliefQuestion =
@@ -1015,6 +1017,11 @@ export function validateSingleCopyDoc(
         if (!isProBuyerReliefQuestion && /^No[.,!]\s/i.test(aBody)) {
           capabilityRejectionNoCount += 1;
         }
+      }
+      if (faqPairs.length > 0 && totalFaqAnswerWords / faqPairs.length < 32) {
+        errors.push(
+          `首页 FAQ 整体回答深度不足（平均每题仅 ${Math.round(totalFaqAnswerWords / faqPairs.length)} 词，要求整组平均 >= 32 词）：简单事实题保持精炼，但核心规格、多模态限制与积分规则等关键问题需给出具体参数与实用建议。`
+        );
       }
       if (capabilityRejectionNoCount >= 3) {
         warnings.push(

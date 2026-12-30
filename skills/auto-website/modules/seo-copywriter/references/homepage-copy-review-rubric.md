@@ -18,21 +18,21 @@ Save the reviewer's output verbatim to `.site-workspace/copy/<slug>-copy-review.
      - **Audio models**: max track/clip duration, voice/language count, sample rate/format, style/reference audio controls.
    - **Secondary Spec Anti-Repetition**: Flag `🔁 过度重复` whenever a secondary technical constant (such as `24fps`) is repeated `> 4` times across Homepage visible copy as a mechanical filler adjective while primary buyer specs (`30s`, `Native 4K`, `720p/1080p`, `video reference`) are missing or buried.
 
-2. **Natural American English, Conversion Craft & Anti-Spec-Sheet Quality (`25 pts`)**:
+2. **Natural American English, Buyer Payoff, Commercial Case Desire & Anti-Padding Quality (`25 pts`)**:
    - Audit the page like a senior US SaaS conversion copyeditor—**passing banned-word regexes alone is NOT enough for a high score**.
    - Grade any of the following as **`MAJOR`** (requiring mandatory rewrite + `FIXED` receipt):
-     - **Dry spec-sheet / engineering-manual prose**: paragraphs that merely list features (`Supports...`, `Allows users to...`, `Provides...`) without tying them to a tangible creator workflow or deliverable outcome;
-     - **Mechanical template-filling or repetitive openings**: 3+ consecutive `Key Features`, `Use Cases`, or `Showcase` items opening with the same robotic verb pattern (`Generate...`, `Create...`, `Choose...`, `Users can...`) or reading like literal `<...>` slot fill-ins;
-     - **Chinese-outline translation stiffness**: awkward literal syntax, textbook phrasing, or hollow filler an everyday American would never say out loud;
-     - **Heading-echoing filler**: Hero subtitles, `H2` subtitles, or `Use Cases` that merely paraphrase the heading instead of delivering concrete specifics and buyer motivation.
-   - Quote every offending sentence verbatim, explain why an everyday US creator/buyer would find it stiff or unconvincing, and provide a sharper, natural American English rewrite direction.
+     - **Pure camera-manual notes without buyer payoff**: `Key Features` paragraphs that describe a random camera move (e.g. following a skater or raising a theater curtain) without clearly stating **what practical pain or workflow friction the feature solves for the user** (such as avoiding multi-clip stitching or keeping product labels consistent across shots);
+     - **Obscure, zero-desire case subjects**: `Showcase` or `Key Features` examples built around boring micro-props that nobody buys credits to generate (stage curtains on pulleys, hands sliding desk photos, guitar woodgrain macro, folding paper/silk fans) instead of aspirational commercial ads, human/character storytelling, social video hooks, or stylized animation;
+     - **FAQ word-count padding or wet-blanket legal lectures**: simple factual FAQ answers (like watermark-free downloads) padded with unrelated off-topic advice just to stretch length, or commercial-rights/privacy FAQs written like scolding compliance disclaimers that discourage buyers;
+     - **Dry spec-sheet / mechanical template-filling**: paragraphs opening repeatedly with `Supports... / Allows users to... / Generate... / Create...` (3+ in a row) or stiff literal Chinese-outline syntax.
+   - Quote every offending sentence verbatim, explain why an everyday US creator/buyer would find it unconvincing or padded, and provide a sharper, benefit-driven American English rewrite direction.
 
 3. **SEO Search Visibility, Actionable CTAs & In-Text Internal Links (`25 pts`)**:
    - Verify `Title` (`<= 60` chars), `Description` (`130–160` chars), `H1`, and `H2` headings cover high-demand buyer keywords naturally (`>= 70%` of `H2`s carry the model/brand name + 10–25 word subtitle directly underneath).
    - Verify every CTA uses specific `action + object/result` phrasing (zero generic `Get Started` / `Learn More`) and body prose embeds natural descriptive in-text links to `/guide` and `/pricing`.
 
-4. **Commercial Integrity, 8–12 Buyer-Grade FAQs, Non-Official Stance & JSON-LD Completeness (`15 pts`)**:
-   - **FAQ Completeness & Zero-Padding Audit**: Verify Homepage FAQ contains **8–12 genuinely distinct questions** (`< 8` or `> 12` = `BLOCKER`), with **zero padded/repetitive filler questions** and **thorough `50–95` word answers (`< 40` words = `MAJOR`/`BLOCKER`)** written from a real US user's perspective (covering specs & aspect ratios, multimodal input nuances, editing/audio controls, honest comparison, 100% watermark-free NLE exports, commercial usage rights, one-time non-expiring credit billing, US browser access, and asset privacy).
+4. **Commercial Integrity, 8–12 Buyer-Grade FAQs (Elastic Anti-Padding), Non-Official Stance & JSON-LD Completeness (`15 pts`)**:
+   - **FAQ Completeness & Zero-Padding Audit**: Verify Homepage FAQ contains **8–12 genuinely distinct questions** (`< 8` or `> 12` = `BLOCKER`), with **zero padded/repetitive questions** and **question-matched elastic answers** (simple yes/no questions answered crisply in `20–45` words without tacked-on filler; technical questions answered thoroughly in `45–85` words; `< 18` words or average `< 32` words = `MAJOR`/`BLOCKER`).
    - Verify explicit `not affiliated with <Model Owner>` stance (zero `Official` claim), zero fake free-credit promises, exact locked credit-pack numbers (`$9.90/200`, `$29.90/650`, `$49.90/1,200`), and complete `@graph` JSON-LD (`WebPage` + `SoftwareApplication` with distinct `description`, `featureList`, and `AggregateOffer`).
 
 ---
