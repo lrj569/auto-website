@@ -9,6 +9,138 @@ const GA4_ADMIN_BASE = 'https://analyticsadmin.googleapis.com/v1beta';
 const SITE_VERIFICATION_BASE = 'https://www.googleapis.com/siteVerification/v1';
 const GSC_API_BASE = 'https://www.googleapis.com/webmasters/v3';
 
+// Complete SiteScope v1.1 event-scoped custom dimensions (excludes GA4 built-in currency/value)
+export const SITESCOPE_GA4_CUSTOM_DIMENSIONS = [
+  { parameterName: 'site_id', displayName: 'Site ID', description: '站点业务 AppID 标识' },
+  { parameterName: 'schema_version', displayName: 'Tracking Schema Version', description: 'SiteScope 埋点契约版本' },
+  { parameterName: 'is_signed_in', displayName: 'Login State', description: '触发事件时的登录态 (signed_in/guest/unknown)' },
+  { parameterName: 'page_path', displayName: 'Normalized Page Path', description: '归一化页面路由模板' },
+  { parameterName: 'model_id', displayName: 'Model ID', description: '用户选择的模型稳定标识' },
+  { parameterName: 'model_name', displayName: 'Model Name', description: '模型展示名称' },
+  { parameterName: 'feature_name', displayName: 'Feature Name', description: '生成功能模式 (如 text_to_video/image_to_video)' },
+  { parameterName: 'failure_stage', displayName: 'Failure Stage', description: '失败阶段 (client_validation 或服务端阶段)' },
+  { parameterName: 'failure_type', displayName: 'Failure Type', description: '生成提交拦截或失败的具体原因分类' },
+  { parameterName: 'error_code', displayName: 'Error Code', description: '约定错误短码' },
+  { parameterName: 'plan_code', displayName: 'Plan Code', description: '套餐代码 / Price ID' },
+  { parameterName: 'plan_name', displayName: 'Plan Name', description: '套餐展示名称' },
+  { parameterName: 'purchase_type', displayName: 'Purchase Type', description: '购买类型 (topup/subscription/renewal/upgrade)' },
+  { parameterName: 'payment_method', displayName: 'Payment Method', description: '支付渠道 (stripe/paypal)' },
+  { parameterName: 'share_channel', displayName: 'Share Channel', description: '分享渠道 (copy_link/x/facebook 等)' },
+  { parameterName: 'content_type', displayName: 'Share Content Type', description: '分享内容类型 (generated_video/generated_image)' },
+];
+
+export const SITESCOPE_GA4_CUSTOM_METRICS = [
+  {
+    parameterName: 'credits',
+    displayName: 'Package Credits',
+    description: '套餐包含的积分数量',
+    measurementUnit: 'STANDARD',
+  },
+];
+
+export async function ensureGa4CustomDefinitions({
+  accessToken,
+  propertyName,
+  dimensions = SITESCOPE_GA4_CUSTOM_DIMENSIONS,
+  metrics = SITESCOPE_GA4_CUSTOM_METRICS,
+  fetchImpl = fetch,
+}) {
+  const cleanProp = String(propertyName || '').trim().startsWith('properties/')
+    ? String(propertyName).trim()
+    : `properties/${String(propertyName || '').trim()}`;
+
+  const createdDimensions = [];
+  const existingDimensions = [];
+  const skippedDimensions = [];
+
+  const dimListRes = await googleJsonRequest(
+    accessToken,
+    `${GA4_ADMIN_BASE}/${cleanProp}/customDimensions?pageSize=200`,
+    { fetchImpl }
+  );
+  if (dimListRes.ok) {
+    const existingSet = new Set(
+      (dimListRes.data.customDimensions || []).map((d) => String(d.parameterName || '').trim())
+    );
+    for (const spec of dimensions) {
+      if (existingSet.has(spec.parameterName)) {
+        existingDimensions.push(spec.parameterName);
+        continue;
+      }
+      const createRes = await googleJsonRequest(accessToken, `${GA4_ADMIN_BASE}/${cleanProp}/customDimensions`, {
+        method: 'POST',
+        body: {
+          parameterName: spec.parameterName,
+          displayName: spec.displayName,
+          description: spec.description,
+          scope: 'EVENT',
+        },
+        fetchImpl,
+      });
+      if (createRes.ok) {
+        createdDimensions.push(spec.parameterName);
+      } else {
+        skippedDimensions.push({
+          parameterName: spec.parameterName,
+          status: createRes.status,
+          reason: createRes.data?.error?.message || JSON.stringify(createRes.data),
+        });
+      }
+    }
+  }
+
+  const createdMetrics = [];
+  const existingMetrics = [];
+  const skippedMetrics = [];
+
+  const metListRes = await googleJsonRequest(
+    accessToken,
+    `${GA4_ADMIN_BASE}/${cleanProp}/customMetrics?pageSize=200`,
+    { fetchImpl }
+  );
+  if (metListRes.ok) {
+    const existingMetricSet = new Set(
+      (metListRes.data.customMetrics || []).map((m) => String(m.parameterName || '').trim())
+    );
+    for (const spec of metrics) {
+      if (existingMetricSet.has(spec.parameterName)) {
+        existingMetrics.push(spec.parameterName);
+        continue;
+      }
+      const createRes = await googleJsonRequest(accessToken, `${GA4_ADMIN_BASE}/${cleanProp}/customMetrics`, {
+        method: 'POST',
+        body: {
+          parameterName: spec.parameterName,
+          displayName: spec.displayName,
+          description: spec.description,
+          measurementUnit: spec.measurementUnit || 'STANDARD',
+          scope: 'EVENT',
+        },
+        fetchImpl,
+      });
+      if (createRes.ok) {
+        createdMetrics.push(spec.parameterName);
+      } else {
+        skippedMetrics.push({
+          parameterName: spec.parameterName,
+          status: createRes.status,
+          reason: createRes.data?.error?.message || JSON.stringify(createRes.data),
+        });
+      }
+    }
+  }
+
+  return {
+    propertyName: cleanProp,
+    createdDimensions,
+    existingDimensions,
+    skippedDimensions,
+    createdMetrics,
+    existingMetrics,
+    skippedMetrics,
+  };
+}
+
 export async function refreshGoogleAccessToken(env, { fetchImpl = fetch } = {}) {
   const clientId = String(env.GOOGLE_OAUTH_CLIENT_ID || '').trim();
   const clientSecret = String(env.GOOGLE_OAUTH_CLIENT_SECRET || '').trim();
@@ -108,6 +240,11 @@ export async function ensureGa4WebStream({
       if (stream.type !== 'WEB_DATA_STREAM') continue;
       const streamApex = normalizeHostFromUri(stream.webStreamData?.defaultUri || '');
       if (streamApex && streamApex === targetApex && stream.webStreamData?.measurementId) {
+        const customDefinitions = await ensureGa4CustomDefinitions({
+          accessToken,
+          propertyName: prop.name,
+          fetchImpl,
+        });
         return {
           reused: true,
           accountId: cleanAccountId,
@@ -117,6 +254,7 @@ export async function ensureGa4WebStream({
           streamName: stream.name,
           measurementId: stream.webStreamData.measurementId,
           defaultUri: stream.webStreamData.defaultUri,
+          customDefinitions,
         };
       }
     }
@@ -153,6 +291,13 @@ export async function ensureGa4WebStream({
     throw new Error(`创建 GA4 Web 数据流失败 (HTTP ${streamRes.status}): ${JSON.stringify(streamRes.data)}`);
   }
 
+  // 4. Provision full SiteScope v1.1 custom dimensions & metrics upfront (since GA4 does not backfill history)
+  const customDefinitions = await ensureGa4CustomDefinitions({
+    accessToken,
+    propertyName: propRes.data.name,
+    fetchImpl,
+  });
+
   return {
     reused: false,
     accountId: cleanAccountId,
@@ -162,6 +307,7 @@ export async function ensureGa4WebStream({
     streamName: streamRes.data.name,
     measurementId: streamRes.data.webStreamData.measurementId,
     defaultUri: streamRes.data.webStreamData.defaultUri,
+    customDefinitions,
   };
 }
 
