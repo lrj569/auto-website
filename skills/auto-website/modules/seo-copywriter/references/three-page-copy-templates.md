@@ -16,7 +16,7 @@ Keep all customer-visible English strictly inside `<!-- customer-copy:start -->`
 2. **Unified Spelling**: Use **one exact canonical spelling** for the model/product across TDK, headings, prose, and JSON-LD.
 3. **1:1 Module Order & Per-Item `showcase-case`**: Place `<!-- module: <exact-kebab-id> -->` above each top-level `### ...` delimiter in exact planned order, and attach `<!-- showcase-case: id="..." capabilities="C1" input="..." output="..." -->` to every showcase item.
 4. **`How to Use` 3-Step Subheadings**: Always write `### Step 1: <Short Title>`, `### Step 2: <Short Title>`, `### Step 3: <Short Title>`, each followed by a **concise 15–38 word description** (never a bare `1. 2. 3.` list, and never overly long!).
-5. **8–12 Authentic Buyer-Perspective FAQs (Zero Padding!) + Watermark-Free Question**: Write **8–12** genuinely distinct questions thinking from a real US creator/marketer/buyer's hesitation list before paying—**never pad with near-duplicate filler questions**, **always include 1 natural watermark-free export question**, and write thorough, specific **50–95 word answers** (`>= 40` words minimum) in warm `We` / `<Brand Name>` voice.
+5. **8–12 Authentic Buyer-Perspective FAQs (Elastic Depth, Zero Padding!) + Watermark-Free Question**: Write **8–12** genuinely distinct questions thinking from a real US creator/marketer/buyer's hesitation list before paying—**never pad with near-duplicate filler questions**, **always include 1 natural watermark-free export question**, and match answer length naturally to question complexity (`20–85` words per answer, `>= 32` words average across Homepage FAQs, crisp direct answers for yes/no questions and practical detail for workflow questions) in warm `We` / `<Brand Name>` voice.
 6. **Complete Entity-Linked `@graph` JSON-LD**: Link `#webpage` → `#website` & `#app`, link `#app` → `#organization`, write a **distinct objective `SoftwareApplication.description`** (never copy-pasting `WebPage.description`), and include `featureList` + `AggregateOffer`.
 
 ```markdown
@@ -106,7 +106,22 @@ last_updated: "YYYY-MM-DD"
 
 **CTA:** <Focused closing CTA for Key Features> -> /#tool
 
-*(...Render any additional planned middle modules such as `what-is`, `whats-new`, `use-cases` in exact planned order...)*
+*(...Render any additional planned middle modules such as `what-is`, `whats-new`, `use-cases`, `comparison`, `prompt-starters`, `specs` in exact planned order. When `comparison` is planned, use a fair, buyer-helpful Markdown table + decision takeaway like below...)*
+
+<!-- module: comparison -->
+### Comparison
+
+## <Brand/Model> vs <Top Rival(s) or Previous Version>: Which Fits Your Workflow?
+<10–25 word H2 subtitle framing the practical trade-offs buyers compare>
+
+| Capability / Workflow Axis | <Brand/Model> | <Compared Model A / Previous Version> |
+| --- | --- | --- |
+| Max single-pass output | <Verified spec> | <Verified public spec or Not publicly listed> |
+| Starting inputs & references | <Verified modalities> | <Verified modalities> |
+| Audio / editing controls | <Verified control> | <Verified control> |
+| Best-fit production scenario | <Concrete buyer fit> | <Fair credit where rival/alternative fits> |
+
+<2–3 grounded sentences summarizing when to pick <Brand/Model> versus when the compared option still makes sense, without exaggerated clean-sweep claims.>
 
 <!-- module: how-to-use -->
 ### How to Use
@@ -142,13 +157,13 @@ last_updated: "YYYY-MM-DD"
 
 ### <Product-specific workflow, capability, or quality question visitors genuinely want answered?>
 
-<Warm, conversational 2–4 sentence answer (50–95 words, >= 40 words floor) speaking naturally as We / <Brand Name>, answering clearly in sentence one and adding practical creative guidance.>
+<Warm, conversational answer (45–85 words for nuanced workflow/spec questions) speaking naturally as We / <Brand Name>, answering clearly in sentence one and adding practical creative guidance.>
 
 ### <Do exported files include a watermark?>
 
-<Warm, reassuring 2–4 sentence answer (50–95 words, >= 40 words floor) confirming that every download is 100% clean and watermark-free, ready for client delivery, social publishing, or editing timelines without extra cleanup.>
+<Crisp, reassuring 1–3 sentence answer (20–45 words, zero unrelated padding) confirming that every download is 100% clean and watermark-free, ready for client delivery, social publishing, or editing timelines.>
 
-*(...8–12 distinct, authentic user-perspective questions total — zero padded duplicates, 50–95 words per answer [>= 40 words hard floor], covering real buyer concerns: specs/aspect ratios, inputs/editing, audio/controls, honest model comparison, watermark-free NLE exports, commercial usage rights, one-time credit billing, US browser access, and asset privacy; zero `Q1:` prefixes...)*
+*(...8–12 distinct, authentic user-perspective questions total — zero padded duplicates, elastic 20–85 words per answer [>= 18 words floor, >= 32 words average], covering real buyer concerns: specs/aspect ratios, inputs/editing, audio/controls, honest model comparison, watermark-free NLE exports, commercial usage rights, one-time credit billing, US browser access, and asset privacy; zero `Q1:` prefixes...)*
 
 <!-- module: final-cta -->
 ### Final CTA

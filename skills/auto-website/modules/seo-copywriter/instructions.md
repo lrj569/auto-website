@@ -8,7 +8,12 @@ Transform the Stage 2 Chinese SERP report and dynamic website plan into **three 
 
 ---
 
-## Eleven SEO × Commercial Desire & Editorial Pillars (+ Pillars 12–15: H2 Search Visibility, Depth, Version Compare, Intent Balance)
+## Creative-First Two-Pass Philosophy ("Draft Like a US Product Lead First, Verify Hard Fact Baselines Second")
+
+- **Pass 1 — Free Product-Owner Drafting**: Before checking mechanical counters, write as the US product lead of a real, high-desire creative SaaS studio. Speak directly to what creators, marketers, and filmmakers want to make, why each capability saves hours of editing/reshooting pain, and how the product compares honestly in real workflows. Never write defensive, rule-dodging spec-sheet prose or literally translate Chinese table cells.
+- **Pass 2 — Factual & SEO Integrity Check**: Only after the narrative flows naturally, run the validator and independent review pass to tighten exact official specs, canonical naming, internal link anchors, and JSON-LD parity.
+
+## Core SEO × Commercial Desire & Editorial Pillars
 
 1. **`本站实际开放能力 = 目标关键词核心交付能力` + 100% Watermark-Free Exports + Unified Naming (Never Downgrade to a Preview/Brief Mock!)**:
    - Whether the site targets an **AI model keyword** or **any functional demand keyword**, customer-facing copy MUST present a live, end-to-end commercial cloud SaaS product that directly produces the real deliverable searchers came for—**every exported/downloaded file across all our sites is 100% clean and watermark-free**.
@@ -66,10 +71,10 @@ Transform the Stage 2 Chinese SERP report and dynamic website plan into **three 
 13. **Homepage Depth & Keyword-Family Distribution (Hard Gate)**:
     - Homepage visible copy must reach **≥ 1,000 words (target 1,200+)**. Earn the length with specifics — real settings, limits, inputs, and decisions a buyer cares about — never with filler or keyword repetition.
     - Before writing, assign each module its share of the keyword family from the Stage 2 plan: the head term, 4–8 secondary terms (features, modes, specs), and long-tail questions. Spread them across Hero, Key Features, Use Cases, How to Use, and FAQ instead of dumping everything into FAQ. Never force the full long head phrase (e.g. *"<Brand> AI Video Generator"*) into every paragraph; use the brand/model name and natural variants.
-    - Use Cases items get 2–3 sentences each (`30–55` words), not one-line fragments. Homepage FAQ answers aim for `50–90` words with one concrete tip.
-14. **Versioned Models: Honest `<Brand> vs <Previous Version>` Comparison (When Verified)**:
-    - If the keyword carries a version number and the plan verifies the previous version's public specs, add a compact comparison (`What's New` or `<Brand> vs <Previous Version>`) as a short table or 3–5 bullets.
-    - Never write a clean sweep: if the new version doesn't change an axis, say so (e.g. *"Both versions generate up to 30 seconds"*). Write `not published` for unverifiable specs. Skip the module entirely rather than guess.
+    - Use Cases items get 2–3 sentences each (`30–55` words), not one-line fragments. Keep FAQ answers matched to question complexity per Pillar 7 (`20–85` words, average `>= 32` words, zero filler padding).
+14. **Evidence-Backed Honest Comparison (`<Brand> vs <Top Rivals / Previous Version / Alternative Workflow>`)**:
+    - Whenever the Stage 2 plan includes `comparison` (or `whats-new`), compare `<Brand>` fairly against the top SERP-evidenced rival model(s), previous generation, or manual/alternative workflow (for `demand` tools) using a clean Markdown comparison table or 3–5 structured decision axes (max duration/resolution, reference inputs, audio/editing control, best-fit workflow).
+    - **Honest Buyer Guidance (Never Fake a Clean Sweep, Never Drop the Module Over One Unpublished Axis)**: Acknowledge where a rival or older workflow still fits well, and if one specific parameter isn't publicly documented, write `Not publicly listed` transparently on that cell rather than guessing or deleting the entire comparison module.
 15. **Intent Balance for Tool Keywords**:
     - For commercial/transactional tool keywords, informational modules (`What Is`, long explainers) stay under ~40% of Homepage copy. The page should feel like a product people can use right now, not an encyclopedia entry; deep how-to detail belongs on `/guide`.
 
@@ -91,7 +96,7 @@ Read `<slug>-serp-report.md`, `<slug>-website-plan.md`, `copy-context.json` (inc
 
 ### Step 2: Author Three-Page Drafts & Run Independent Subagent Review on Homepage Copy
 
-1. **Homepage (`.site-workspace/copy/<slug>-home.md`)**: Treat the Chinese research/plan strictly as a fact & module inventory—**draft in cohesive, natural American English** (following `references/american-english-and-boundaries.md` §0, never translating Chinese outlines literally or filling `<...>` slots like a dry spec sheet) and run an internal **Self-Adversarial Critique Pass** before review. Lock unified model/brand spelling, highlight all verified official core specs (keeping secondary constants like `24fps` `<= 3` mentions), render `plannedHomeModules` in order with **brand-anchored `H2` + 10–25 word subtitle per module** (Pillar 12), reach **≥ 1,000 visible words (target 1,200+)** with the keyword family spread across modules (Pillar 13), author 3-step `How to Use` subheadings (`15–38` words each), write **8–12 authentic, non-padded buyer-perspective FAQs (`50–95` words each, minimum `40` words, covering specs/inputs, workflow tips, commercial use, watermark-free exports, one-time credits, and access/privacy)**, and complete the full entity-linked `@graph` JSON-LD.
+1. **Homepage (`.site-workspace/copy/<slug>-home.md`)**: Treat the Chinese research/plan strictly as a fact & module inventory—**draft in cohesive, natural American English first** (following `references/american-english-and-boundaries.md` §0, never translating Chinese outlines literally or filling `<...>` slots like a dry spec sheet) and run an internal **Self-Adversarial Critique Pass** before review. Lock unified model/brand spelling, highlight all verified official core specs (keeping secondary constants like `24fps` `<= 3` mentions), render `plannedHomeModules` in order with **search-visible `H2` + 10–25 word subtitle per module** (Pillar 12), reach **≥ 1,000 visible words (target 1,200+)** with the keyword family spread across modules (Pillar 13), author 3-step `How to Use` subheadings (`15–38` words each), write **8–12 authentic, non-padded buyer-perspective FAQs (elastic `20–85` words matched to question complexity, `>= 32` words average, covering specs/inputs, workflow tips, commercial use, watermark-free exports, one-time credits, and access/privacy)**, and complete the full entity-linked `@graph` JSON-LD.
 2. **Mandatory Subagent Review of Homepage Copy (`.site-workspace/copy/<slug>-copy-review.md`)**:
    - **Immediately after drafting `<slug>-home.md`**, launch a **separate read-only reviewer subagent** (fresh context) to audit **Homepage copy (`<slug>-home.md`) ONLY** against `.site-workspace/research/official-source.json` (when present), `.site-workspace/research/serper-evidence.json`, and [references/homepage-copy-review-rubric.md](./references/homepage-copy-review-rubric.md).
    - Save the subagent's report verbatim to `.site-workspace/copy/<slug>-copy-review.md` (containing the Official Core Spec Parity Table, graded `BLOCKER` / `MAJOR` / `MINOR` findings, and `总分: <N>/100`).

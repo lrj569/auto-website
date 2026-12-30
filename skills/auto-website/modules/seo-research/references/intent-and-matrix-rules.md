@@ -43,7 +43,7 @@
 | 同一张图/素材能变出多少种方向？ | `same-input-directions`（一图多向对比） | 图生视频/图生图可控性强、适合激发创作欲时优先选用 |
 | 它具体能控制什么、帮我省什么事？ | `key-features` | 总是 |
 | 它适合我的工作/商业场景吗？ | `use-cases`（4–5 个主流付费场景） | **`model/mixed` 必加**；多行业通用 `demand` 建议加 |
-| 和别家比怎么样？ | `comparison` | `vs` 种子词有实质结果 |
+| 和竞品或上一代比怎么样、我该怎么选？ | `comparison` | `intentDigest.comparison.hasStrongSignal` 为 true 或 `vs` 种子词有真实竞品/代际结果时加入（支持与头部竞品或上一代诚实对比，未公开项标未公开，不因单项缺失整块放弃） |
 | 核心参数限制速查 | `specs` | 规格多、适合抢 Featured Snippet |
 | 操作起来复杂吗？ | `how-to-use`（3 步） | 总是建议 |
 | 我不知道输入什么提示词怎么开始？ | `prompt-starters`（3–4 条可直接复制/回填工作台的高质量 Prompt 卡） | `prompts` 搜索需求明显或生成门槛较高的创作工具优先加入（无需额外拍视频即可撬动首次生成） |

@@ -260,13 +260,22 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
     }
   }
 
-  // 5. Generator Workspace Fidelity Check (Real API + Try-it Asset Prefill + Studio Progress Bar + Pure Icon Play)
+  // 5. Generator Workspace Fidelity Check (Real API Submission + Sign-In Modal Trigger + Try-it Asset Prefill + Studio Progress Bar)
   const generatorPath = path.join(root, 'components', 'generator-common', 'generator.tsx');
   if (existsSync(generatorPath)) {
+    const genDirFiles = walkFiles(path.join(root, 'components', 'generator-common'), new Set(['.tsx', '.ts']));
     const genSrc = readFileSync(generatorPath, 'utf8');
-    if (!/@\/lib\/api|\bapi\./.test(genSrc) || !/useUser|openAuthModal|openSignIn/.test(genSrc)) {
+    const genBundleSrc = genDirFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
+    const hasAuthModalTrigger =
+      /\buseUser\s*\(/.test(genBundleSrc) && /\b(?:openAuthModal|openSignIn)\s*\(/.test(genBundleSrc);
+    const hasRealApiSubmissionCall =
+      /\bapi\s*\.\s*(?:video|image|audio|task|generation|generate|submit|create|post|request)\b/.test(genBundleSrc) ||
+      /\bpollTaskStatus\s*\(/.test(genBundleSrc) ||
+      (/\bfrom\s+['"]@\/lib\/api['"]/.test(genBundleSrc) &&
+        /\b(?:submit|create|generate|start|run|poll)[A-Z][A-Za-z0-9_]*\s*\(/.test(genBundleSrc));
+    if (!hasAuthModalTrigger || !hasRealApiSubmissionCall) {
       errors.push(
-        'components/generator-common/generator.tsx 丢失了真实后端 api 或登录态 (useUser/openAuthModal) 集成，严禁替换为纯静态离线表单'
+        'components/generator-common/generator.tsx 未接入真实登录弹窗触发 (useUser + openAuthModal/openSignIn) 或真实后端任务提交调用 (如 api.video.* / pollTaskStatus)：严禁仅 import 工具函数充数而走本地假预览'
       );
     }
     if (!/progressbar|progress\b/i.test(genSrc) || !/isGenerating|generating|loading/i.test(genSrc)) {

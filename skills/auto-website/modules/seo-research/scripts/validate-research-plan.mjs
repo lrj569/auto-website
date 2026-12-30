@@ -412,6 +412,17 @@ export function validateResearchAndPlan({
         '第 2.2 节模型/综合创作词首页规划缺少应用场景模块（如 `use-cases`）：必须为不同付费人群（如商品广告、短片叙事、社媒短视频、角色动画等）提供明确场景承接。'
       );
     }
+    const vsSignal = evidence?.intentDigest?.comparison;
+    if (
+      vsSignal?.hasStrongSignal &&
+      Array.isArray(vsSignal.counterparts) &&
+      vsSignal.counterparts.length > 0 &&
+      !plannedModuleIds.some((id) => /(?:comparison|compare|vs)/i.test(id))
+    ) {
+      warnings.push(
+        `SERP intentDigest 检测到明确的 vs 对比搜索需求（常见对比对象: ${vsSignal.counterparts.slice(0, 3).join(', ')}；来源: ${(vsSignal.sourceIds || []).slice(0, 3).map((id) => `[${id}]`).join('')}），但第 2.2 节未规划 \`comparison\` 模块；若对比证据属实建议补充诚实对比模块，切勿因个别未公开参数而整块省略。`
+      );
+    }
   }
 
   // 5. Section 2.3 Core Capability Coverage, Showcase Proof & Cross-Page Handoff Audit Validation

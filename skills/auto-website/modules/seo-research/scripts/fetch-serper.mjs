@@ -243,6 +243,270 @@ export function extractCandidateKeywords(snapshots, primaryKeyword, autocomplete
   return candidates;
 }
 
+const GENERIC_VS_STOP_TERMS = new Set([
+  'ai',
+  'video',
+  'image',
+  'audio',
+  'tool',
+  'tools',
+  'pro',
+  'free',
+  'online',
+  'all',
+  'other',
+  'others',
+  'alternative',
+  'alternatives',
+  'review',
+  'comparison',
+  'benchmark',
+  'which is better',
+  'reddit',
+  'youtube',
+]);
+
+function cleanComparisonSegment(rawSegment) {
+  return String(rawSegment ?? '')
+    .split(/[|—–:?()[\],"'“”]/)[0]
+    .replace(/\s+-\s+.*$/, '')
+    .replace(/^(?:compare|comparing|difference\s+between|honest\s+review(?:\s+of)?|best|full)\s+/i, '')
+    .replace(
+      /\s+(?:which\s+is\s+better|full\s+comparison|side\s+by\s+side|comparison|compared|review|benchmark|test|guide|reddit|youtube|in\s+20\d\d|20\d\d)\b.*$/i,
+      ''
+    )
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function extractComparisonCounterparts(texts, primaryKeyword) {
+  const normPrimary = String(primaryKeyword ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[-_\s]+/g, ' ');
+  if (!normPrimary) return [];
+
+  const counts = new Map();
+  const displayByKey = new Map();
+
+  for (const rawText of texts) {
+    const text = String(rawText ?? '').trim();
+    if (!/\b(?:vs\.?|versus)\b/i.test(text)) continue;
+
+    // Focus on clauses around vs / versus
+    for (const clause of text.split(/[|—–:;!?]/)) {
+      if (!/\b(?:vs\.?|versus)\b/i.test(clause)) continue;
+      const parts = clause.split(/\b(?:vs\.?|versus)\b/i);
+      for (const part of parts) {
+        const cleaned = cleanComparisonSegment(part);
+        if (!cleaned || cleaned.length < 2 || cleaned.length > 36) continue;
+        const norm = cleaned.toLowerCase().replace(/[-_\s]+/g, ' ');
+        if (norm === normPrimary) continue;
+        if (GENERIC_VS_STOP_TERMS.has(norm)) continue;
+        if (/^(?:how|what|why|when|where|who|is|are|can|does|do)\b/i.test(cleaned)) continue;
+
+        counts.set(norm, (counts.get(norm) || 0) + 1);
+        const existing = displayByKey.get(norm);
+        const hasUpper = /[A-Z]/.test(cleaned);
+        if (!existing || (hasUpper && !/[A-Z]/.test(existing))) {
+          displayByKey.set(norm, cleaned);
+        }
+      }
+    }
+  }
+
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([key]) => displayByKey.get(key));
+}
+
+/**
+ * Pre-digest SERP evidence into low-friction planning signals (comparison counterparts,
+ * prompt demand, what-is identity questions, exact free candidate counts, and [S#] citations)
+ * so downstream strategy & copy agents do not skip valuable modules to avoid raw JSON digging.
+ */
+export function buildIntentDigest({
+  snapshots = [],
+  primaryKeyword = '',
+  sources = [],
+  autocomplete = null,
+  candidateKeywords = [],
+} = {}) {
+  const urlToId = new Map(sources.map((s) => [s.url, s.id]));
+  const idsForUrls = (urls, max = 6) => {
+    const out = [];
+    const seen = new Set();
+    for (const u of urls) {
+      const id = urlToId.get(String(u ?? '').trim());
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        out.push(id);
+        if (out.length >= max) break;
+      }
+    }
+    return out;
+  };
+  const dedupeStrings = (items, max = 8) => {
+    const out = [];
+    const seen = new Set();
+    for (const raw of items) {
+      const s = String(raw ?? '').trim().replace(/\s+/g, ' ');
+      const key = s.toLowerCase();
+      if (!s || seen.has(key)) continue;
+      seen.add(key);
+      out.push(s);
+      if (out.length >= max) break;
+    }
+    return out;
+  };
+
+  const autocompleteTerms = (autocomplete?.results || []).flatMap((r) => r.suggestions || []);
+
+  // 1. Comparison (vs / versus / alternatives)
+  const vsSnap = snapshots.find((s) => s.kind === 'modifier:vs');
+  const vsOrganicItems = [
+    ...(vsSnap?.organic || []),
+    ...snapshots
+      .filter((s) => s !== vsSnap)
+      .flatMap((s) => (s.organic || []).filter((o) => /\b(?:vs\.?|versus|comparison|alternatives?)\b/i.test(`${o.title} ${o.snippet}`))),
+  ];
+  const vsPaaItems = snapshots.flatMap((s) =>
+    (s.peopleAlsoAsk || []).filter((p) => /\b(?:vs\.?|versus|better than|compared to|difference between|alternatives?)\b/i.test(p.question))
+  );
+  const comparisonQueries = dedupeStrings([
+    ...candidateKeywords
+      .map((c) => c.keyword)
+      .filter((k) => /\b(?:vs\.?|versus|compared to|comparison|alternatives?)\b/i.test(k)),
+    ...autocompleteTerms.filter((t) => /\b(?:vs\.?|versus|alternatives?)\b/i.test(t)),
+    ...vsPaaItems.map((p) => p.question),
+  ]);
+  const counterparts = extractComparisonCounterparts(
+    [
+      ...vsOrganicItems.map((o) => o.title),
+      ...comparisonQueries,
+      ...vsPaaItems.map((p) => p.question),
+    ],
+    primaryKeyword
+  );
+  const vsOrganicCount = (vsSnap?.organic || []).length;
+  const vsSourceIds = idsForUrls([
+    ...vsOrganicItems.map((o) => o.url),
+    ...vsPaaItems.map((p) => p.url),
+  ]);
+  const hasComparisonSignal = Boolean(
+    counterparts.length >= 1 && (vsOrganicCount >= 2 || comparisonQueries.length >= 1)
+  );
+
+  // 2. Prompts / templates / examples
+  const promptsSnap = snapshots.find((s) => s.kind === 'modifier:prompts');
+  const promptQueries = dedupeStrings([
+    ...candidateKeywords
+      .map((c) => c.keyword)
+      .filter((k) => /\b(?:prompts?|prompting|examples?|templates?)\b/i.test(k)),
+    ...autocompleteTerms.filter((t) => /\b(?:prompts?|examples?|templates?)\b/i.test(t)),
+  ]);
+  const promptsOrganicCount = (promptsSnap?.organic || []).length;
+  const promptsSourceIds = idsForUrls([
+    ...(promptsSnap?.organic || []).map((o) => o.url),
+    ...(promptsSnap?.peopleAlsoAsk || []).map((p) => p.url),
+  ]);
+  const hasPromptsSignal = Boolean(promptsOrganicCount >= 2 || promptQueries.length >= 2);
+
+  // 3. What-is / model or product background
+  const whatIsSnap = snapshots.find((s) => s.kind === 'modifier:what-is');
+  const whatIsQuestions = dedupeStrings([
+    ...(whatIsSnap?.peopleAlsoAsk || []).map((p) => p.question),
+    ...snapshots.flatMap((s) =>
+      (s.peopleAlsoAsk || [])
+        .map((p) => p.question)
+        .filter((q) => /\b(?:what is|who made|who owns|release|version|new in)\b/i.test(q))
+    ),
+  ], 6);
+  const whatIsOrganicCount = (whatIsSnap?.organic || []).length;
+  const whatIsSourceIds = idsForUrls([
+    ...(whatIsSnap?.organic || []).map((o) => o.url),
+    ...(whatIsSnap?.peopleAlsoAsk || []).map((p) => p.url),
+  ]);
+  const hasWhatIsSignal = Boolean(whatIsOrganicCount >= 2 || whatIsQuestions.length >= 1);
+
+  // 4. Free & pricing exact pre-computed counts (prevents manual counting errors in Report §2)
+  const freeSnap = snapshots.find((s) => s.kind === 'modifier:free');
+  const pricingSnap = snapshots.find((s) => s.kind === 'modifier:pricing');
+  const freeCandidates = candidateKeywords
+    .map((c) => c.keyword)
+    .filter((k) => /\bfree\b|\btrial\b|\bno watermark\b/i.test(k));
+  const pricingCandidates = candidateKeywords
+    .map((c) => c.keyword)
+    .filter((k) => /\b(?:pricing|price|cost|credits?|plans?|subscription)\b/i.test(k));
+  const freePricingSourceIds = idsForUrls([
+    ...(freeSnap?.organic || []).map((o) => o.url),
+    ...(freeSnap?.peopleAlsoAsk || []).map((p) => p.url),
+    ...(pricingSnap?.organic || []).map((o) => o.url),
+    ...(pricingSnap?.peopleAlsoAsk || []).map((p) => p.url),
+  ]);
+
+  // 5. Community highlights (Reddit / YouTube)
+  const communitySnaps = snapshots.filter((s) => String(s.kind || '').startsWith('community'));
+  const communityHighlights = [];
+  for (const snap of communitySnaps) {
+    const platform = String(snap.kind).includes('reddit') ? 'reddit' : 'youtube';
+    for (const item of (snap.organic || []).slice(0, 3)) {
+      const sourceId = urlToId.get(item.url) || null;
+      if (item.title && sourceId) {
+        communityHighlights.push({
+          platform,
+          title: item.title,
+          sourceId,
+        });
+      }
+    }
+  }
+
+  const recommendedModules = [];
+  if (hasWhatIsSignal) recommendedModules.push('what-is');
+  if (hasComparisonSignal) recommendedModules.push('comparison');
+  if (hasPromptsSignal) recommendedModules.push('prompt-starters');
+
+  return {
+    comparison: {
+      hasStrongSignal: hasComparisonSignal,
+      vsOrganicCount,
+      counterparts,
+      comparisonQueries,
+      sourceIds: vsSourceIds,
+      recommendedModule: hasComparisonSignal ? 'comparison' : null,
+    },
+    prompts: {
+      hasStrongSignal: hasPromptsSignal,
+      organicCount: promptsOrganicCount,
+      sampleQueries: promptQueries,
+      sourceIds: promptsSourceIds,
+      recommendedModule: hasPromptsSignal ? 'prompt-starters' : null,
+    },
+    whatIs: {
+      hasStrongSignal: hasWhatIsSignal,
+      organicCount: whatIsOrganicCount,
+      questions: whatIsQuestions,
+      sourceIds: whatIsSourceIds,
+      recommendedModule: hasWhatIsSignal ? 'what-is' : null,
+    },
+    freeAndPricing: {
+      freeCandidateCount: freeCandidates.length,
+      freeQueries: dedupeStrings(freeCandidates, 8),
+      pricingCandidateCount: pricingCandidates.length,
+      pricingQueries: dedupeStrings(pricingCandidates, 8),
+      sourceIds: freePricingSourceIds,
+    },
+    community: {
+      totalOrganicCount: communitySnaps.reduce((sum, s) => sum + (s.organic || []).length, 0),
+      highlights: communityHighlights.slice(0, 6),
+      sourceIds: idsForUrls(communitySnaps.flatMap((s) => (s.organic || []).map((o) => o.url))),
+    },
+    recommendedModules,
+  };
+}
+
 export async function fetchSerperBundle({
   caseKeyword = '',
   queries = [],
@@ -301,9 +565,16 @@ export async function fetchSerperBundle({
   const totalRunCredits = snapshots.reduce((sum, s) => sum + (s.currentRunCredits || 0), 0);
   const candidateKeywords = extractCandidateKeywords(snapshots, seedKeyword, autocomplete);
   const sources = buildSourceIndex(snapshots);
+  const intentDigest = buildIntentDigest({
+    snapshots,
+    primaryKeyword: seedKeyword,
+    sources,
+    autocomplete,
+    candidateKeywords,
+  });
 
   const bundle = {
-    schemaVersion: '2.0.0',
+    schemaVersion: '2.1.0',
     provider: 'serper',
     dataMode: 'serper-only',
     primaryKeyword: seedKeyword,
@@ -313,6 +584,7 @@ export async function fetchSerperBundle({
     coreQueryCount: snapshots.filter((s) => !String(s.kind).startsWith('community')).length,
     communityQueryCount: snapshots.filter((s) => String(s.kind).startsWith('community')).length,
     totalRunCredits,
+    intentDigest,
     snapshots,
     autocomplete,
     sources,
@@ -357,6 +629,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(
     `Serper 调研完成: 共 ${bundle.totalQueries} 个查询（核心 ${bundle.coreQueryCount} / 社区 ${bundle.communityQueryCount}，本次消耗 credits: ${bundle.totalRunCredits}），来源 ${bundle.sources.length} 条（S1..S${bundle.sources.length}），候选词 ${bundle.candidateKeywords.length} 个。`
   );
+  const d = bundle.intentDigest;
+  if (d) {
+    console.log(
+      `意图摘要 (intentDigest): 建议高意图模块 [${d.recommendedModules.join(', ') || '按核心锚点规划'}] | vs 对比对象: ${d.comparison.counterparts.join(', ') || '无明显对手'} (${d.comparison.sourceIds.join(', ') || '无'}) | prompts 词数: ${d.prompts.sampleQueries.length} | free 候选词: ${d.freeAndPricing.freeCandidateCount} 个`
+    );
+  }
   if (bundle.autocomplete.errors.length) {
     console.warn(`Autocomplete 部分失败（不阻断）: ${bundle.autocomplete.errors.map((e) => e.query).join(', ')}`);
   }

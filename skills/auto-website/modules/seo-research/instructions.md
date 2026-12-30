@@ -29,9 +29,10 @@ Internal docs are written in Chinese (keep exact English keywords, model names, 
      - `showcase` (**3–4 high-desire commercial/creative examples**, never just 2);
      - `what-is` (whenever SERP/PAA includes `what is <model>` or generational/alias identity);
      - **`use-cases` (mandatory for `model | mixed`: 4–5 mainstream commercial & creator verticals where buyers actually spend credits)**;
-     - **At least 1 interactive / first-run conversion accelerator module** chosen from SERP evidence—such as `prompt-starters` (3–4 ready-to-run prompt cards on Homepage with Copy + `Try it` prefill, zero extra video cost), `same-input-directions` (one starting asset steered into 2–3 distinct creative results), `input-modes`, `whats-new`, `comparison`, or `specs`;
+     - **`comparison` (whenever `serper-evidence.json` → `intentDigest.comparison.hasStrongSignal` is `true`)**: compare `<Brand/Model>` honestly against the top detected rival models and/or its previous generation across verified public specs & workflow fit—**never omit `comparison` just because an older version lacks full docs when rival `vs` queries appear in SERP**;
+     - **At least 1 interactive / first-run conversion accelerator module** chosen from SERP evidence—such as `prompt-starters` (3–4 ready-to-run prompt cards on Homepage with Copy + `Try it` prefill, zero extra video cost, prioritized whenever `intentDigest.prompts.hasStrongSignal` is `true`), `same-input-directions` (one starting asset steered into 2–3 distinct creative results), `input-modes`, `whats-new`, or `specs`;
      - `how-to-use` (3 steps).
-   - **Focused Functional Demand Keywords (`keyword_kind: demand`)**: Keep lean and intent-driven (`>= 6` modules)—prioritize `before-after` / `showcase`, core workflow controls, `use-cases` (when multi-vertical), `how-to-use`, and closing conversion anchors without forcing encyclopedia bloat onto a single-purpose tool.
+   - **Focused Functional Demand Keywords (`keyword_kind: demand`)**: Keep lean and intent-driven (`>= 6` modules)—prioritize `before-after` / `showcase`, core workflow controls, `use-cases` (when multi-vertical), `comparison` (only when `vs` / alternative workflow intent appears in `intentDigest`), `how-to-use`, and closing conversion anchors without forcing encyclopedia bloat onto a single-purpose tool.
 6. **Scope boundary.** Decide topics, intents, proof targets, and order. Never prescribe column counts, widths, widget names, aspect ratios, or shot scripts (Stage 4 owns those).
 7. **Hard bans.** No `/text-to-video`, `/image-to-video`, `/text-to-image`, `/image-to-image` doorway pages; no `<keyword> api` or `/api` routes; V1 is exactly `/`, `/guide`, `/pricing`.
 
@@ -50,7 +51,9 @@ node "<module-dir>/scripts/fetch-serper.mjs" \
   --output "<target-project>/.site-workspace/research/serper-evidence.json"
 ```
 
-Default seeds (9 Serper credits): primary, `free`, `vs`, `prompts`, `how to use`, `what is`, `pricing`, `site:reddit.com`, `site:youtube.com`. Google Autocomplete runs automatically and never blocks on failure. The output contains `sources` (`S1..Sn`) — cite these IDs.
+Default seeds (9 Serper credits): primary, `free`, `vs`, `prompts`, `how to use`, `what is`, `pricing`, `site:reddit.com`, `site:youtube.com`. Google Autocomplete runs automatically and never blocks on failure. The output contains:
+- `intentDigest` — pre-extracted high-intent planning summary (`comparison.counterparts` + `[S#]`, `prompts.sampleQueries` + `[S#]`, `whatIs.questions` + `[S#]`, exact `freeAndPricing.freeCandidateCount`, `community.highlights`, and `recommendedModules`). Read `intentDigest` first so high-demand modules (especially `comparison` and `prompt-starters`) and `free` counts are never missed.
+- `sources` (`S1..Sn`) — cite these IDs directly.
 
 Optional: check Google Trends manually for lifecycle stage; if unavailable, write `Trends 未获取` in report §2.
 

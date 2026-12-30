@@ -50,6 +50,12 @@ Locate the directory containing this `SKILL.md` (`<skill-dir>`) and run scripts 
 
 ### Phase A — Automated Build to Local Preview
 
+> **Coarse-Grained 3-Segment Subagent Isolation (Anti-Context-Decay Architecture)**:
+> Long single-session site builds cause progressive context fatigue—leading late-stage agents to self-censor valuable modules (like `comparison`), rush UI motion, or cut corners to save downstream effort. Whenever the host client supports subagents (fall back to sequential execution in the current session only when subagents are unavailable, and skip delegation on narrow single-module `Scoped work`), keep this main coordinator session lightweight (`Stage 0` → `Stage 1` → dispatch 3 isolated segments → `Step 4d` → `Checkpoint`):
+> 1. **Segment A Subagent — Product Strategist & Three-Page Copy Lead (`Stage 2` + `Stage 3` Unified)**: Runs in one fresh context right after `Stage 1` bootstrap. Reads `modules/seo-research/instructions.md` and `modules/seo-copywriter/instructions.md` together so the English copywriter holds the live SERP `intentDigest`, official capabilities, and buyer psychology directly in one brain (eliminating stiff Chinese-outline-to-English literal translation, and isolating product/module ambition from downstream media/UI workload). *(Note: For the mandatory fresh-context reviews `<slug>-review.md` and `<slug>-copy-review.md`, spawn a read-only reviewer subagent directly—or, if the host client caps subagent nesting at depth 1, return to this main coordinator after initial validator `[PASS]` so the coordinator dispatches the read-only reviewer subagent and Segment A applies any fixes before marking `research_plan` and `copywriting` completed.)*
+> 2. **Segment B Subagent — Spatial Media Planner, Batch Producer & Vision QC (`Step 4a` + `Step 4b`)**: Runs in a fresh context from locked copy, executes `extract-copy-payload.mjs` + `select-design-system.mjs` (plus `ui-ux-pro-max` `MASTER.md` when installed), authors `<slug>-media-plan.json`, and executes `modules/media-asset/instructions.md` through vision QC and WebP/H.264 compression so dozens of media polling logs never bloat the UI coding context.
+> 3. **Segment C Subagent — Astro UI, Interactive Workspace & Visual Verification Engineer (`Step 4c`)**: Starts with 100% fresh attention, locked copy payload, `MASTER.md`, and compressed `public/media/*` assets to implement `/`, `/guide`, `/pricing`, bespoke `PricingSection.tsx`, visible in-viewport staggered `[data-reveal]` motion, coded `How to Use` SaaS UI diagrams, and real auth/API `generator.tsx`, finishing only after `validate-ui-delivery.mjs` and `verify-rendered-ui.mjs` both pass.
+
 0. **Stage 0: Check the active package once per new site**
 
    The default distribution is public at `https://github.com/lrj569/auto-website`. Check it anonymously over HTTPS. Keep deployment credentials separate. If the user has no business keys, identify the missing credentials only for the requested stage.
@@ -78,24 +84,21 @@ Locate the directory containing this `SKILL.md` (`<skill-dir>`) and run scripts 
    - Replaces `canonicalUrl`, `api.baseUrl`, `api.appId`, brand name, and support email, syncs the standard locked 3-tier credit-pack pricing contract (`references/default-pricing.json` → `configs/generated-pricing.json`), and preserves login, user profile, checkout integration, and legal pages (`/terms`, `/privacy`, `/refund`).
    - Initializes `<target-project>/.site-workspace/site-state.json` (git-ignored from production).
 
-2. **Stage 2: Market Research & Chinese Site Plan**
-   - Read `modules/seo-research/instructions.md` on `<target-project>`.
-   - Record completion:
+2. **Stage 2 & Stage 3 (Segment A Subagent — Product Strategy + 3-Page English Copy Unified)**:
+   - **Stage 2 (Market Research & Chinese Site Plan)**: Read `modules/seo-research/instructions.md` on `<target-project>` (leveraging `serper-evidence.json` → `intentDigest` pre-extracted `vs` counterparts, `prompts`, `what-is`, and exact `free` counts), pass `validate-research-plan.mjs --require-review`, and record completion:
      ```bash
      node "<skill-dir>/scripts/site-state.mjs" update-stage --project "<target-project>" --stage research_plan --status completed
      ```
-
-3. **Stage 3: Three-Page English SEO Copy** *(Home `/`, Guide `/guide`, Pricing `/pricing`)*
-   - Read `modules/seo-copywriter/instructions.md` on `<target-project>` to produce `.site-workspace/copy/<slug>-{home,guide,pricing}.md` and pass `validate-copy-docs.mjs --sync --require-review`.
-   - Record completion:
+   - **Stage 3 (Three-Page English SEO Copy — `/`, `/guide`, `/pricing`)**: In the same product-strategy brain, read `modules/seo-copywriter/instructions.md` on `<target-project>` to draft cohesive US English copy first (`.site-workspace/copy/<slug>-{home,guide,pricing}.md`), complete independent Homepage review + baseline validation (`validate-copy-docs.mjs --sync --require-review`), and record completion:
      ```bash
      node "<skill-dir>/scripts/site-state.mjs" update-stage --project "<target-project>" --stage copywriting --status completed
      ```
 
-4. **Stage 4: Open-Ended Astro UI, Anti-AI-Slop Media Assets & Google Web OAuth Client ID**
-   - **Step 4a (Style Selection & Original Spatial Slot Design)**: Read `modules/astro-ui/instructions.md` Phase 1 (`extract-copy-payload.mjs` + `select-design-system.mjs`), invent site-specific multi-width spatial layouts and interactive mechanics without fixed widget menus, and write `<target-project>/.site-workspace/media/<slug>-media-plan.json` with exact container `aspect_ratio` values.
-   - **Step 4b (Media Generation, Cutout Extraction, Side-by-Side Vision Review & Compression)**: Read `modules/media-asset/instructions.md` (`validate-media-plan.mjs` → `run-media-batch.mjs` → `extract-decorative-png.py` → side-by-side quality & portrait distinctiveness review with prompt-rewrite retries → `compress-media.py` delivering WebP, alpha cutouts, fast-start H.264 MP4, and first-frame WebP posters), then record `media_assets` completed.
-   - **Step 4c (Three-Page Astro Implementation & Delivery Gate)**: Return to `modules/astro-ui/instructions.md` for Phase 2 (`/`, `/guide`, `/pricing`, bespoke `PricingSection.tsx`, desktop pre-viewport entrance motion, mobile zero-motion & poster-only click-to-play video), sync `content-metadata.mjs`, pass `validate-ui-delivery.mjs`, and record `ui_development` completed.
+3. **Stage 4: Open-Ended Astro UI, Anti-AI-Slop Media Assets & Google Web OAuth Client ID**
+   - **Step 4a & Step 4b (Segment B Subagent — Spatial Slot Design, Media Generation, Vision QC & Compression)**:
+     - **Step 4a**: Read `modules/astro-ui/instructions.md` Phase 1 (`extract-copy-payload.mjs` + `select-design-system.mjs`, invoking `ui-ux-pro-max` first when installed to establish `design-system/<slug>/MASTER.md`), invent site-specific multi-width spatial layouts, and write `<target-project>/.site-workspace/media/<slug>-media-plan.json` with exact container `aspect_ratio` values.
+     - **Step 4b**: Read `modules/media-asset/instructions.md` (`validate-media-plan.mjs` → `run-media-batch.mjs` → `extract-decorative-png.py` → side-by-side quality & portrait distinctiveness review with prompt-rewrite retries → `compress-media.py` delivering WebP, alpha cutouts, fast-start H.264 MP4, and first-frame WebP posters), then record `media_assets` completed.
+   - **Step 4c (Segment C Subagent — Three-Page Astro Implementation & Rendered-UI Gate)**: In a fresh UI engineering context, read `modules/astro-ui/instructions.md` Phase 2 (`/`, `/guide`, `/pricing`, bespoke `PricingSection.tsx`, visible in-viewport staggered `[data-reveal]` motion, mobile zero-motion & poster-only click-to-play video, coded `How to Use` UI diagrams, and real auth/API `generator.tsx`), run `configure-brand-share.py --apply --verify` and `content-metadata.mjs`, pass both `validate-ui-delivery.mjs` and `verify-rendered-ui.mjs`, and record `ui_development` completed.
    - **Step 4d (Google Web OAuth Client ID)**: Read `modules/google-oauth/instructions.md` to create/reuse the Web OAuth Client (`http://localhost:3000`, `http://localhost:3001`, `<canonicalOrigin>`) and write `PUBLIC_GOOGLE_CLIENT_ID` into `<target-project>/.env` via `save-client-id.mjs`.
 
 ### Mandatory Human Checkpoint (STOP HERE)
