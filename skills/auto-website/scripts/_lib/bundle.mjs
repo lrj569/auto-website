@@ -37,7 +37,7 @@ const required = [
 ];
 
 function excluded(name) {
-  return /^(?:\.env(?:\..*)?|\.git|__pycache__|node_modules|\.DS_Store|Thumbs\.db|.*\.pyc)$/i.test(name)
+  return /^(?:\.env(?:\..*)?|\.git|__pycache__|node_modules|\.astro|dist|\.vercel|\.DS_Store|Thumbs\.db|.*\.pyc|.*\.tsbuildinfo)$/i.test(name)
     && name !== '.env.example';
 }
 

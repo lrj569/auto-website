@@ -23,6 +23,11 @@ import {
   deployToVercel,
   ensureGitHubRepoAndPush,
 } from './github-vercel-ssl.mjs';
+import {
+  auditGa4EventTracking,
+  extractApiBaseUrlFromProject,
+  probeBackendCorsHeaders,
+} from './ga4-tracking.mjs';
 
 function loadTargetSiteContext(projectDir) {
   const root = path.resolve(projectDir);
@@ -59,6 +64,16 @@ export async function planDeployment({
     cloudflareError = err.message;
   }
 
+  const ga4EventTracking = auditGa4EventTracking({ projectDir: ctx.root });
+  const apiBaseUrl = extractApiBaseUrlFromProject(ctx.root);
+  const trackingCorsPreflight = apiBaseUrl
+    ? await probeBackendCorsHeaders({
+        apiBaseUrl,
+        canonicalOrigin: ctx.domainInfo.canonicalOrigin,
+        fetchImpl,
+      })
+    : { probedUrl: null, reachable: false, ok: false, skipped: true, missingHeaders: [], warning: null };
+
   return {
     mode: 'plan',
     projectDir: ctx.root,
@@ -81,6 +96,8 @@ export async function planDeployment({
           env.GOOGLE_OAUTH_REFRESH_TOKEN?.trim() &&
           env.GA4_ACCOUNT_ID?.trim()
       ),
+      ga4EventTracking,
+      trackingCorsPreflight,
       gscOperatorShareEmail: env.GCP_OAUTH_ACCOUNT_EMAIL?.trim() || null,
       sslApi: Boolean(
         (env.SITE_DEPLOYMENTS_API_URL || DEFAULT_SITE_DEPLOYMENTS_API_URL).trim() &&
@@ -97,6 +114,7 @@ export async function applyDeployment({
   branch = 'main',
   vercelProjectName = '',
   skipGa4 = false,
+  skipTrackingAudit = false,
   skipSsl = false,
   skipGsc = false,
   skipApexRedirect = false,
@@ -113,6 +131,15 @@ export async function applyDeployment({
     );
   }
 
+  // Pre-push GA4 business event & tracking header hard gate
+  const trackingAudit = skipGa4 || skipTrackingAudit ? { skipped: true, ok: true } : auditGa4EventTracking({ projectDir: ctx.root });
+  if (!skipGa4 && !skipTrackingAudit && trackingAudit.applicable && !trackingAudit.ok) {
+    const details = trackingAudit.issues.map((i) => `- [${i.code}] ${i.file}: ${i.message}`).join('\n');
+    throw new Error(
+      `GA4 事件埋点门禁拦截（推送前阻断）：请先运行 ga4-tracking.mjs install 并补齐以下埋点/白名单项后重新部署：\n${details}`
+    );
+  }
+
   const { env } = loadWebSkillsEnv({ cwd: ctx.root, envFile, homeDir });
   const repoName = (vercelProjectName || ctx.state.slug).toLowerCase();
   const report = {
@@ -120,7 +147,9 @@ export async function applyDeployment({
     slug: ctx.state.slug,
     brandName: ctx.state.brandName,
     domain: ctx.domainInfo,
-    steps: {},
+    steps: {
+      ga4EventTracking: trackingAudit,
+    },
   };
 
   // Match Cloudflare Zone up front (needed for Vercel DNS + GSC DNS TXT)
@@ -245,7 +274,10 @@ function printChineseDeliveryReceipt(report, reportPath) {
   console.log(`伴生跳转:     https://${report.domain.companionDomain} -> 308 -> ${report.domain.canonicalOrigin}`);
   console.log(`GitHub 仓库:  ${report.steps.github?.htmlUrl || '-'} (${(report.steps.github?.commitSha || '').slice(0, 8)})`);
   console.log(`Vercel 状态:  ${report.steps.vercel?.readyState || '-'} (ID: ${report.steps.vercel?.deploymentId || '-'})`);
-  console.log(`GA4 衡量 ID:  ${report.steps.ga4?.measurementId || '已跳过'}`);
+  console.log(`GA4 衡量 ID:  ${report.steps.ga4?.measurementId || '已跳过'} (时区: ${report.steps.ga4?.timeZone || 'Asia/Shanghai'})`);
+  console.log(
+    `GA4 埋点审计: ${report.steps.ga4EventTracking?.skipped ? '已跳过' : report.steps.ga4EventTracking?.summary || '已通过'}`
+  );
   console.log(
     `GSC 收录:     ${report.steps.gsc?.skipped ? '已跳过' : `${report.steps.gsc?.siteUrl} (${report.steps.gsc?.verificationStatus})`}`
   );
@@ -286,6 +318,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       name: { type: 'string' },
       'env-file': { type: 'string' },
       'skip-ga4': { type: 'boolean', default: false },
+      'skip-tracking-audit': { type: 'boolean', default: false },
       'skip-ssl': { type: 'boolean', default: false },
       'skip-gsc': { type: 'boolean', default: false },
       'no-apex-redirect': { type: 'boolean', default: false },
@@ -304,6 +337,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       branch: values.branch,
       vercelProjectName: values.name || '',
       skipGa4: values['skip-ga4'],
+      skipTrackingAudit: values['skip-tracking-audit'],
       skipSsl: values['skip-ssl'],
       skipGsc: values['skip-gsc'],
       skipApexRedirect: values['no-apex-redirect'],

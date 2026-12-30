@@ -41,6 +41,8 @@ Locate the directory containing this `instructions.md` (`<module-dir>`) and run 
 6. **Mandatory Reuse of Bundled `components/ui/*` Component Library (Ban Raw Native Form Controls)**:
    - The bundled Astro template already ships a full Radix/shadcn UI library under `components/ui/` (`@/components/ui/select`, `input`, `textarea`, `button`, `label`, `switch`, `checkbox`, `dialog`, `sheet`, `popover`, `dropdown-menu`, `tooltip`, `progress`, `badge`, `card`, `skeleton`, `alert`, `toast`, etc.).
    - **Always compose interactive controls and form fields from `@/components/ui/*` instead of raw browser-native elements** (never use ugly raw `<select>` dropdowns, unstyled `<input>` / `<textarea>` / `<checkbox>`, or harsh default browser focus outlines). Customize visual styling via Tailwind classes / design tokens on top of `@/components/ui/*` so focus rings, dropdown popovers, hover states, and keyboard accessibility stay polished and consistent.
+7. **Expansion-Page GA4 Business Event Tracking Rule**:
+   - Whenever adding a new expansion page or component with a generator/task submission form, checkout button, or share action on a site that already has `lib/tracking/analytics.ts` (or before deploying), immediately wire the matching SiteScope v1.1 helpers (`trackGenerateClick` + `trackGenerateSubmitFailed`, `trackPaymentClick` + `trackPaymentStart`, `trackShareStart`), register any new `/api/task/*` or `/api/pay/*` submit endpoint in `TRACKED_SUBMIT_URLS` + `withTrackingHeaders`, and verify zero omissions with `node "<skill-dir>/modules/site-deployer/scripts/ga4-tracking.mjs" audit --project "<target-project>"`. Never manually fire `session_start`, `page_view`, `trial`, `use`, or `download_start`.
 
 ---
 
