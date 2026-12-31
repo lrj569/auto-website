@@ -6,7 +6,7 @@ import {
 import path from 'node:path';
 
 export const moduleNames = [
-  'seo-research', 'seo-copywriter', 'astro-ui', 'media-asset', 'google-oauth', 'site-deployer',
+  'seo-research', 'seo-copywriter', 'astro-ui', 'media-asset', 'google-oauth', 'page-expansion', 'site-deployer',
 ];
 
 const required = [
@@ -23,7 +23,9 @@ const required = [
     'astro-ui/extract-copy-payload.mjs', 'astro-ui/select-design-system.mjs', 'astro-ui/validate-ui-delivery.mjs',
     'media-asset/compress-media.py', 'media-asset/configure-brand-share.py', 'media-asset/extract-decorative-png.py',
     'media-asset/run-media-batch.mjs', 'media-asset/validate-media-plan.mjs',
-    'google-oauth/create-oauth-client.mjs', 'google-oauth/save-client-id.mjs', 'site-deployer/deploy-site.mjs', 'site-deployer/cloudflare-dns.mjs',
+    'google-oauth/create-oauth-client.mjs', 'google-oauth/save-client-id.mjs',
+    'page-expansion/audit-expansion-pages.mjs',
+    'site-deployer/deploy-site.mjs', 'site-deployer/cloudflare-dns.mjs',
     'site-deployer/github-vercel-ssl.mjs', 'site-deployer/google-services.mjs',
   ].map(file => 'modules/' + file.replace('/', '/scripts/')),
   ...['astro', 'colors', 'landing', 'motion', 'styles', 'typography', 'ui-reasoning', 'ux-guidelines']
@@ -33,6 +35,7 @@ const required = [
     'seo-copywriter/american-english-and-boundaries', 'seo-copywriter/homepage-copy-review-rubric',
     'seo-copywriter/three-page-copy-templates', 'astro-ui/editorial-and-technical-boundaries',
     'media-asset/art-direction-and-anti-ai-slop',
+    'page-expansion/prompts-vs-review-patterns',
   ].map(file => 'modules/' + file.replace('/', '/references/') + '.md'),
 ];
 

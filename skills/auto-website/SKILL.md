@@ -24,6 +24,7 @@ Resolve `<skill-dir>` from this file. Each module's `<module-dir>` is the direct
 | Layout, locked-copy implementation or UI validation | [UI](modules/astro-ui/instructions.md) |
 | Media generation, frame review, cutouts or compression | [Media](modules/media-asset/instructions.md) |
 | Google login configuration | [OAuth](modules/google-oauth/instructions.md) |
+| Post-launch page expansion (Prompts, Review, VS) | [Page Expansion](modules/page-expansion/instructions.md) |
 | Approved deployment only | [Deployment](modules/site-deployer/instructions.md) |
 
 Use live Serper by default. Only an explicit `/seo-dataforseo` request or user confirmation enables DataForSEO. Preserve authentication, checkout, pricing contracts and legal routes on every route through this workflow.
