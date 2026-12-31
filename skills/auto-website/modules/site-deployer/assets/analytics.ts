@@ -161,6 +161,7 @@ function omitEmpty(raw: Record<string, unknown>): Record<string, unknown> {
 function safeTrack(key: SiteTrackingEventName, rawParams: Record<string, unknown>, pagePath?: string): boolean {
   if (typeof window === 'undefined') return false;
   try {
+    initSiteTracking(true);
     return siteTracking.track(key, omitEmpty(rawParams), getLoginState(), normalizePagePath(pagePath));
   } catch {
     return false;
