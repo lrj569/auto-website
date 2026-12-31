@@ -670,6 +670,11 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
         `src/styles/globals.css 使用了杂志/报纸衬线字体 ("${bannedMagazineFont[0]}")；SaaS 独立站严禁采用杂志印刷风，请改用现代无衬线科技/工作室字体`
       );
     }
+    if (/\b(?:html|body)\b[^{]*\{[^}]*overflow-x\s*:\s*hidden/i.test(cssSrc)) {
+      errors.push(
+        'src/styles/globals.css 在 html/body 上使用了 overflow-x: hidden，这会导致全站 position: sticky（如 /guide 左侧吸顶目录）彻底失效！请改为 overflow-x: clip。'
+      );
+    }
   }
 
   if (!skipTemplateScripts) {
