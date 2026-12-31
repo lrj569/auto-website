@@ -48,7 +48,7 @@ git clone --depth 1 --branch main https://github.com/lrj569/auto-website.git aut
 cd auto-website
 ```
 
-首次安装时安装器会根据空白配置模板创建个人配置 `~/.web-skills/.env`，已有个人配置会继续使用。检查配置时仅显示字段名与就绪状态。
+安装器默认不再自动创建 `~/.web-skills/.env`；请将团队分发的 `.env` 配置文件直接放入已安装的 `auto-website/.env` 目录（自动更新会保留该文件；若本机已有旧版 `~/.web-skills/.env` 仍兼容兜底读取）。检查配置时仅显示字段名与就绪状态。
 
 确认当前目录含 `scripts/setup-env.mjs`、`scripts/doctor.mjs` 和 `skills/auto-website/SKILL.md`。后续命令均在这个仓库根目录运行。
 

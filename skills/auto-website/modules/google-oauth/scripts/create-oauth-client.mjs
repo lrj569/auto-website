@@ -386,7 +386,7 @@ export async function createOrReuseOAuthClient({
   }
 
   if (!ctx.gcpProjectId) {
-    throw new Error('缺少 GCP_OAUTH_PROJECT_ID：请在 ~/.web-skills/.env 中配置 Google Cloud 项目 ID。');
+    throw new Error('缺少 GCP_OAUTH_PROJECT_ID：请在 auto-website/.env 中配置 Google Cloud 项目 ID。');
   }
 
   const profileDir = getChromeProfileDir(homeDir);

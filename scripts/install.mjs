@@ -42,7 +42,7 @@ export function installSkills({
   projectDir = null,
   skillsDir = null,
   homeDir = os.homedir(),
-  initUserEnv = true,
+  initUserEnv = false,
   migrateLegacy = false,
 } = {}) {
   const requested = skillsDir ? [] : resolveTargets(target);
@@ -135,6 +135,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       'project-dir': { type: 'string' },
       'skills-dir': { type: 'string' },
       'migrate-legacy': { type: 'boolean', default: false },
+      'init-user-env': { type: 'boolean', default: false },
       'no-init-env': { type: 'boolean', default: false },
     },
   });
@@ -144,7 +145,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     projectDir: values['project-dir'] || null,
     skillsDir: values['skills-dir'] || null,
     migrateLegacy: values['migrate-legacy'],
-    initUserEnv: !values['no-init-env'],
+    initUserEnv: Boolean(values['init-user-env']) && !values['no-init-env'],
   });
 
   console.log(`=== Web Skills 安装完成（共 ${summary.skills.length} 个技能） ===`);
@@ -162,5 +163,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
         ? `\n已创建全局环境配置模板: ${summary.userEnvPath}（请填入团队密钥后运行 npm run doctor 检查）`
         : `\n检测到已有全局环境配置: ${summary.userEnvPath}`
     );
+  } else if (summary.installed.length > 0) {
+    console.log(`\n请将 .env 配置文件放入已安装的技能目录: ${path.join(summary.installed[0].path, '.env')}`);
   }
 }

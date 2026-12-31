@@ -17,7 +17,7 @@ node "<module-dir>/scripts/create-oauth-client.mjs" --project "<target-project>"
 ```
 
 What this script does automatically:
-1. Inspects `.site-workspace/site-state.json`, `configs/generated-site.json`, and `~/.web-skills/.env` (`GCP_OAUTH_PROJECT_ID`, `GCP_OAUTH_ACCOUNT_EMAIL`).
+1. Inspects `.site-workspace/site-state.json`, `configs/generated-site.json`, and `<skill-dir>/.env` (falling back to `~/.web-skills/.env` only if unset) for `GCP_OAUTH_PROJECT_ID` and `GCP_OAUTH_ACCOUNT_EMAIL`.
 2. If `<target-project>/.env` already contains a valid `PUBLIC_GOOGLE_CLIENT_ID` (and `--replace` was not passed), reuses it without opening Chrome.
 3. Ensures lightweight `playwright-core` is installed in `~/.web-skills/tools/` (with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`) on first run.
 4. Opens real Google Chrome directly to `https://console.cloud.google.com/auth/clients?project=<gcpProjectId>&authuser=<gcpAccountEmail>&hl=en` (forcing English UI via `hl=en` and targeting `GCP_OAUTH_ACCOUNT_EMAIL` when configured):
