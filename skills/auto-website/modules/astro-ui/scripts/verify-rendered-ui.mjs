@@ -124,6 +124,23 @@ export function evaluateRenderedDomReport(snapshot, { expectedToolPlacement = nu
     }
   }
 
+  // 5. /guide desktop sticky TOC & live scroll-spy verification (when guideToc snapshot is collected)
+  const guideToc = snapshot.guideToc;
+  if (guideToc && guideToc.checked) {
+    if (!guideToc.hasAside) {
+      errors.push('指南页 /guide 桌面端未渲染可见的左侧目录 <aside> 容器。');
+    } else if (!guideToc.stickyPinned) {
+      errors.push(
+        `指南页 /guide 左侧索引导航滚动时未能固定吸顶（scrollY=900 时 top=${guideToc.asideTopMid}px，scrollY=2200 时 top=${guideToc.asideTopDeep}px）：请确保 html/body 使用 overflow-x: clip 且 lg:sticky lg:top-24 lg:self-start 直接挂在 <aside> 元素上。`
+      );
+    }
+    if (guideToc.hasAside && !guideToc.scrollSpyChanged) {
+      errors.push(
+        `指南页 /guide 左侧索引导航滚动时未实时切换高亮状态（顶部高亮="${guideToc.activeTop}"，滚至深处仍为="${guideToc.activeDeep}"）：请使用 scroll + requestAnimationFrame 更新活动章节高亮并标记 aria-current="location"。`
+      );
+    }
+  }
+
   return { ok: errors.length === 0, errors, warnings };
 }
 
@@ -365,6 +382,66 @@ export async function verifyRenderedUi({
         const kfPath = path.join(reviewDir, 'key-features.png');
         await keyFeaturesSection.screenshot({ path: kfPath });
         screenshots.keyFeatures = kfPath;
+      }
+
+      // Live /guide sticky TOC & scroll-spy check (when src/pages/guide.astro exists)
+      if (existsSync(path.join(root, 'src', 'pages', 'guide.astro'))) {
+        try {
+          const guideUrl = new URL('/guide', targetUrl).toString();
+          await page.goto(guideUrl, { waitUntil: 'networkidle', timeout: 30_000 });
+          await page.waitForTimeout(450);
+
+          const sampleGuideState = () =>
+            page.evaluate(() => {
+              const aside = document.querySelector('aside');
+              const asideVisible = Boolean(aside && aside.getBoundingClientRect().width > 0);
+              const asideTop = asideVisible ? Math.round(aside.getBoundingClientRect().top) : null;
+              const links = [...document.querySelectorAll('aside nav a[href^="#"]')];
+              const activeLink =
+                links.find((a) => a.getAttribute('aria-current') === 'location') ||
+                links.find((a) => /font-semibold|font-bold|active|text-\[#60A5FA\]/i.test(a.className || ''));
+              return {
+                hasAside: asideVisible,
+                asideTop,
+                activeHref: activeLink?.getAttribute('href') || null,
+                scrollHeight: document.documentElement.scrollHeight,
+              };
+            });
+
+          await page.evaluate(() => window.scrollTo(0, 0));
+          await page.waitForTimeout(250);
+          const topSnap = await sampleGuideState();
+
+          const midY = Math.min(900, Math.max(0, topSnap.scrollHeight - 950));
+          await page.evaluate((y) => window.scrollTo(0, y), midY);
+          await page.waitForTimeout(350);
+          const midSnap = await sampleGuideState();
+
+          const deepY = Math.min(2600, Math.max(midY, topSnap.scrollHeight - 900));
+          await page.evaluate((y) => window.scrollTo(0, y), deepY);
+          await page.waitForTimeout(350);
+          const deepSnap = await sampleGuideState();
+
+          const stickyPinned =
+            midSnap.asideTop !== null &&
+            deepSnap.asideTop !== null &&
+            midSnap.asideTop >= 0 &&
+            midSnap.asideTop <= 180 &&
+            Math.abs(midSnap.asideTop - deepSnap.asideTop) <= 12;
+
+          snapshot.guideToc = {
+            checked: true,
+            hasAside: topSnap.hasAside,
+            asideTopMid: midSnap.asideTop,
+            asideTopDeep: deepSnap.asideTop,
+            stickyPinned,
+            activeTop: topSnap.activeHref,
+            activeDeep: deepSnap.activeHref,
+            scrollSpyChanged: Boolean(topSnap.activeHref && deepSnap.activeHref && topSnap.activeHref !== deepSnap.activeHref),
+          };
+        } catch {
+          // Do not fail home check if /guide route is unreachable in custom --url harness
+        }
       }
 
       const evaluation = evaluateRenderedDomReport(snapshot, { expectedToolPlacement });
