@@ -11,7 +11,8 @@ Locate the directory containing this `instructions.md` (`<module-dir>`) and run 
 1. **Zero Media Reuse Across the Entire Site (1:1 Exclusive Ownership)**:
    - **Never share or reuse a generated video, image, or video poster across different sections or pages.**
    - Every single visual slot must have its own dedicated, uniquely generated asset:
-     - **Hero Workspace Stage**: Dedicated preview reel/visual(s) exclusive to Hero;
+     - **First-Screen `Hero` Visual Stage (`moduleId: "hero"`)**: Dedicated flagship film/visual exclusive to the opening Hero stage;
+     - **Second-Module `#tool` Studio Workspace (`moduleId: "workspace"`, mandatory whenever `design-system.json` → `layoutArchitecture.heroToolPlacement === "second-module"`)**: Dedicated default output preview reel/visual exclusive to the second-module `#tool` generator workspace (strictly forbidden to reuse `moduleId: "hero"`'s video or image inside `#tool`!);
      - **Homepage `Showcase`**: Dedicated result asset per showcase item (plus dedicated `starting-material` asset whenever the item demonstrates input-to-output transformation);
      - **Homepage `Key Features`**: **Every single `H3` feature MUST have its own dedicated media asset** illustrating that exact capability (video for video capabilities; high-res image OR friendly motion demonstration video on image sites when showing how a feature transforms/operates; plus dedicated `starting-material` asset whenever the feature is about transforming an input image/reference/frame). Choose each slot's `aspect_ratio` **Layout-First** to match its planned UI slot (e.g., wide ratios for Bento `col-span-2` / alternating split rows / multi-image comparisons; square/portrait only when the card slot is designed for it), and run genuine alpha cutout whenever demonstrating transparent-PNG output (never leave a solid white square on a fake checkerboard);
      - **Homepage `How to Use`**: **Exactly 3 dedicated generated subject thumbnails** (`Step 1`, `Step 2`, `Step 3`) of one shared `continuitySubject` designed to sit **inside** `astro-ui`'s coded UI-first SaaS workflow diagrams (`data-howto-visual="1|2|3"`): Step 1 reference swatch/source thumbnail beside the Prompt input box; Step 2 clean isolated subject preview above the aspect-ratio/resolution selector & Generate button; Step 3 finished generated output on the left of the `Result → Download → Folder` export flow. **NEVER render 3 bare full-bleed photos of the same object (like 3 teapots) with only an eyebrow label on top**, and never ask the image generator to paint garbled UI buttons, arrows, or monitors. Declare `stepIndex`, `stepAction`, `continuitySubject` per slot;
@@ -58,8 +59,11 @@ Use the interpreter checked by the installer for all Python steps below (python 
    python "<module-dir>/scripts/extract-decorative-png.py" --input "<raw-path>" --output "<cutout-path>"
    ```
 
-4. **Side-by-Side Visual & Audio Inspection + Targeted Retries**:
-   - Inspect all raw images, cutouts, and `0.5s / 5.0s / 9.5s` frames; reset & regenerate any defective slot (`run-media-batch.mjs reset-slot --project "<target-project>" --id "<slot-id>"`).
+4. **Fast Contact-Sheet Visual & Audio dB Inspection + Targeted Retries**:
+   ```bash
+   python "<module-dir>/scripts/build-qc-contact-sheets.py" --project "<target-project>"
+   ```
+   - Instead of opening 70+ individual raw images and `.jpg` frames one by one, inspect the 3–4 generated labeled contact sheets under `.site-workspace/media/qc-sheets/{videos,images}-qc-sheet-*.jpg` (each video row prints `0.5s / 5.0s / 9.5s` frames alongside `ffprobe` `mean_volume` / `max_volume` dB flags!). Open an individual high-res frame only when a cell looks suspicious, and `reset-slot` + regenerate any defective, garbled-text, cloned-face, or `TOO_QUIET`/`NO_AUDIO` slot.
 
 5. **Audio-Verified Compression, First-Frame WebP Poster & Brand/Favicon/Share Python Configuration**:
    ```bash

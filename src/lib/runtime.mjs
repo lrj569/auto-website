@@ -8,8 +8,32 @@ import { fileURLToPath } from 'node:url';
 
 const __runtimeDir = path.dirname(fileURLToPath(import.meta.url));
 const __normalizedRuntimeDir = __runtimeDir.replaceAll('\\', '/');
+
+function isPathInside(parentDir, childDir) {
+  if (!parentDir || !childDir) return false;
+  const rel = path.relative(path.resolve(parentDir), path.resolve(childDir));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+function isWebSkillsSourceRepoRoot(candidateDir) {
+  if (!candidateDir) return false;
+  const resolved = path.resolve(candidateDir);
+  return (
+    existsSync(path.join(resolved, 'package.json')) &&
+    existsSync(path.join(resolved, 'src', 'lib', 'runtime.mjs')) &&
+    existsSync(path.join(resolved, 'scripts', 'sync-lib.mjs'))
+  );
+}
+
+const RUNTIME_SKILL_ROOT = __normalizedRuntimeDir.endsWith('/scripts/_lib')
+  ? path.resolve(__runtimeDir, '..', '..')
+  : null;
+
 const RUNTIME_BUNDLE_ROOT = __normalizedRuntimeDir.endsWith('/scripts/_lib')
-  ? path.resolve(__runtimeDir, '..', '..', '..', '..')
+  ? (() => {
+      const maybeRepoRoot = path.resolve(__runtimeDir, '..', '..', '..', '..');
+      return isWebSkillsSourceRepoRoot(maybeRepoRoot) ? maybeRepoRoot : null;
+    })()
   : __normalizedRuntimeDir.endsWith('/src/lib')
     ? path.resolve(__runtimeDir, '..', '..')
     : null;
@@ -121,13 +145,25 @@ export function parseDotEnvText(rawText) {
   return result;
 }
 
-export function loadWebSkillsEnv({ cwd = process.cwd(), envFile = null, homeDir = os.homedir() } = {}) {
+export function loadWebSkillsEnv({
+  cwd = process.cwd(),
+  envFile = null,
+  homeDir = os.homedir(),
+  skillDir = null,
+} = {}) {
   const isDefaultHome = path.resolve(homeDir) === path.resolve(os.homedir());
+  const activeSkillRoot = skillDir
+    ? path.resolve(skillDir)
+    : RUNTIME_SKILL_ROOT && (isDefaultHome || isPathInside(homeDir, RUNTIME_SKILL_ROOT))
+      ? RUNTIME_SKILL_ROOT
+      : null;
+
   const rawCandidates = [
     path.join(getUserWebSkillsDir(homeDir), '.env'),
     ...(isDefaultHome && RUNTIME_BUNDLE_ROOT ? [path.join(RUNTIME_BUNDLE_ROOT, '.env')] : []),
     ...(isDefaultHome ? [path.join(process.cwd(), '.env')] : []),
     path.join(cwd, '.env'),
+    ...(activeSkillRoot ? [path.join(activeSkillRoot, '.env')] : []),
   ];
   if (envFile) {
     rawCandidates.push(path.resolve(cwd, envFile));
@@ -162,6 +198,11 @@ export function loadWebSkillsEnv({ cwd = process.cwd(), envFile = null, homeDir 
 export function findCompanionSkill(skillName, { cwd = process.cwd(), homeDir = os.homedir() } = {}) {
   const spec = COMPANION_SKILLS.find((item) => item.name === skillName);
   const marker = spec?.requiredMarker ?? 'SKILL.md';
+  const isDefaultHome = path.resolve(homeDir) === path.resolve(os.homedir());
+  const siblingSkillsDir =
+    RUNTIME_SKILL_ROOT && (isDefaultHome || isPathInside(homeDir, RUNTIME_SKILL_ROOT))
+      ? path.dirname(RUNTIME_SKILL_ROOT)
+      : null;
   const checkCandidate = (dir, source) => {
     if (!dir) return null;
     const resolved = path.resolve(dir);
@@ -174,6 +215,7 @@ export function findCompanionSkill(skillName, { cwd = process.cwd(), homeDir = o
   const directLocations = [
     [path.join(cwd, '.agents', 'skills', skillName), 'workspace:.agents'],
     [path.join(cwd, '.claude', 'skills', skillName), 'workspace:.claude'],
+    ...(siblingSkillsDir ? [[path.join(siblingSkillsDir, skillName), 'sibling:skills-dir']] : []),
     [path.join(homeDir, '.gemini', 'config', 'skills', skillName), 'antigravity:global'],
     [path.join(homeDir, '.claude', 'skills', skillName), 'claude:global'],
     [path.join(homeDir, '.codex', 'skills', skillName), 'codex:global'],

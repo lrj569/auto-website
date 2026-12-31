@@ -128,8 +128,9 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
   const errors = [];
   const warnings = [];
 
-  // Load optional copy payload to verify per-module exclusive media counts & productType
+  // Load optional copy payload & design system to verify per-module exclusive media counts, productType & heroToolPlacement
   let copyPayload = null;
+  let designSystem = null;
   const statePath = path.join(root, '.site-workspace', 'site-state.json');
   const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, 'utf8')) : null;
   if (state?.slug) {
@@ -137,8 +138,24 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
     if (existsSync(payloadPath)) {
       copyPayload = JSON.parse(readFileSync(payloadPath, 'utf8'));
     }
+    const dsPath = path.join(root, '.site-workspace', 'design', `${state.slug}-design-system.json`);
+    if (existsSync(dsPath)) {
+      designSystem = JSON.parse(readFileSync(dsPath, 'utf8'));
+    }
   }
   const isVideoProduct = String(copyPayload?.productType || '').toLowerCase() === 'video';
+  const requiredToolPlacement =
+    designSystem?.layoutArchitecture?.heroToolPlacement ||
+    (copyPayload?.keywordKind && /^(?:model|mixed)$/i.test(copyPayload.keywordKind)
+      ? 'second-module'
+      : null);
+
+  // 0. Forbid unignored root design-system/ directory (single source lives in .site-workspace/design/)
+  if (existsSync(path.join(root, 'design-system'))) {
+    errors.push(
+      '目标站点根目录存在多余的 design-system/ 文件夹（会污染生产 Git 仓库并与 .site-workspace/design/<slug>-design-system.json 冲突），请将其删除并统一使用 .site-workspace/design/。'
+    );
+  }
 
   // 1. Core public routes & protected legal routes
   const requiredRoutes = [
@@ -321,6 +338,7 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
 
   const referencedMediaPaths = new Set();
   const heroDisplayedStems = new Set();
+  const toolWorkspaceDisplayedStems = new Set();
   const homeBodyDisplayedStems = new Set();
   const guideDisplayedStems = new Set();
   const cssDisplayedStems = new Set();
@@ -416,9 +434,10 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
     // Track actual rendered display occurrences (<img src>, <video src>, CSS url()) to block cross-section/page reuse
     const displayHits = collectDisplayMediaOccurrences(content, ext);
     const isGuideZone = /pages\/guide\.astro|page-views\/guide|components\/guide/i.test(rel);
-    const isHeroZone = /generator-common|components\/home\/Hero/i.test(rel);
+    const isHeroOnlyZone = /components\/home\/Hero/i.test(rel);
+    const isToolWorkspaceZone = /generator-common|components\/home\/(?:Workspace|Studio|Tool)/i.test(rel);
     const isHomeBodyZone =
-      /pages\/index\.astro|page-views\/home|components\/home\/(?!Hero)/i.test(rel);
+      /pages\/index\.astro|page-views\/home|components\/home\/(?!Hero|Workspace|Studio|Tool)/i.test(rel);
 
     const perFileExactPathCounts = new Map();
     for (const hit of displayHits) {
@@ -427,7 +446,8 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
       } else {
         perFileExactPathCounts.set(hit.path, (perFileExactPathCounts.get(hit.path) || 0) + 1);
         if (isGuideZone) guideDisplayedStems.add(hit.stem);
-        else if (isHeroZone) heroDisplayedStems.add(hit.stem);
+        else if (isHeroOnlyZone) heroDisplayedStems.add(hit.stem);
+        else if (isToolWorkspaceZone) toolWorkspaceDisplayedStems.add(hit.stem);
         else if (isHomeBodyZone) homeBodyDisplayedStems.add(hit.stem);
       }
     }
@@ -463,23 +483,99 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
 
   // Cross-zone, cross-page & CSS reuse checks
   for (const stem of heroDisplayedStems) {
+    if (toolWorkspaceDisplayedStems.has(stem)) {
+      errors.push(
+        `跨模块共用素材违规：首屏 Hero 主视觉与第二模块生成工作台 (Generator/Workspace) 共用了同一媒体资产 "${stem}"！必须分别使用专属素材`
+      );
+    }
     if (homeBodyDisplayedStems.has(stem)) {
       errors.push(
-        `跨模块共用素材违规：首屏工作台 (Hero/Generator) 与首页正文模块共用了同一媒体资产 "${stem}"！`
+        `跨模块共用素材违规：首屏 Hero 与首页正文模块共用了同一媒体资产 "${stem}"！`
+      );
+    }
+  }
+  for (const stem of toolWorkspaceDisplayedStems) {
+    if (homeBodyDisplayedStems.has(stem)) {
+      errors.push(
+        `跨模块共用素材违规：生成工作台 (Generator/Workspace) 与首页正文模块共用了同一媒体资产 "${stem}"！`
       );
     }
   }
   for (const stem of guideDisplayedStems) {
-    if (heroDisplayedStems.has(stem) || homeBodyDisplayedStems.has(stem)) {
+    if (
+      heroDisplayedStems.has(stem) ||
+      toolWorkspaceDisplayedStems.has(stem) ||
+      homeBodyDisplayedStems.has(stem)
+    ) {
       errors.push(
         `跨页共用素材违规：指南页 (/guide) 与首页 (/) 共用了同一媒体资产 "${stem}"！全站所有模块与案例素材严禁共用`
       );
     }
   }
   for (const stem of cssDisplayedStems) {
-    if (heroDisplayedStems.has(stem) || homeBodyDisplayedStems.has(stem) || guideDisplayedStems.has(stem)) {
+    if (
+      heroDisplayedStems.has(stem) ||
+      toolWorkspaceDisplayedStems.has(stem) ||
+      homeBodyDisplayedStems.has(stem) ||
+      guideDisplayedStems.has(stem)
+    ) {
       errors.push(
         `CSS 背景共用素材违规：样式表 url() 复用了页面内容区已使用的媒体资产 "${stem}"`
+      );
+    }
+  }
+
+  // Enforce Scheme B Hero vs. Second-Module #tool Workspace placement architecture
+  if (requiredToolPlacement === 'second-module') {
+    const heroCandidates = [
+      path.join(root, 'components', 'home', 'Hero.tsx'),
+      path.join(root, 'src', 'components', 'home', 'Hero.astro'),
+      path.join(root, 'src', 'components', 'home', 'Hero.tsx'),
+    ].filter((p) => existsSync(p));
+    for (const hp of heroCandidates) {
+      const heroSrc = readFileSync(hp, 'utf8');
+      const heroRel = path.relative(root, hp).replaceAll('\\', '/');
+      if (
+        /<Generator\b|generator-common|\bid\s*=\s*["']tool["']|<textarea\b|type\s*=\s*["']file["']|<SelectTrigger\b/.test(
+          heroSrc
+        )
+      ) {
+        errors.push(
+          `${heroRel} 违反 second-module 首屏架构门禁：当前站点首屏必须为纯视觉品牌/代表作舞台（H1 + Subtitle + 主视觉 + 跳向 #tool 的主 CTA），严禁在 Hero 组件内塞入 <Generator />、id="tool" 或表单输入控件！请将 #tool 表单工作台移至紧随 Hero 之后的第二模块。`
+        );
+      }
+    }
+
+    const homeEntryFiles = [
+      path.join(root, 'src', 'pages', 'index.astro'),
+      ...walkFiles(path.join(root, 'src', 'components', 'page-views', 'home')),
+    ].filter((p) => existsSync(p));
+    const homeEntrySrc = homeEntryFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
+    const combinedOpeningSrc = [
+      ...heroCandidates.map((f) => readFileSync(f, 'utf8')),
+      homeEntrySrc,
+    ].join('\n');
+
+    const heroTagIdx = homeEntrySrc.search(/<Hero\b|data-hero\b/i);
+    const toolAnchorIdx = homeEntrySrc.search(/\bid\s*=\s*["']tool["']|<Generator\b/);
+    if (toolAnchorIdx === -1 && !/\bid\s*=\s*["']tool["']/.test(combinedOpeningSrc)) {
+      errors.push('首页缺少第二模块在线生成工作台锚点 (id="tool" / <Generator />)');
+    } else if (heroTagIdx !== -1 && toolAnchorIdx !== -1 && toolAnchorIdx < heroTagIdx) {
+      errors.push('首页模块顺序错误：生成工作台 (#tool / <Generator />) 必须位于首屏 <Hero /> 之后的第二模块，禁止排在 Hero 之前');
+    }
+
+    // Extract Hero source region (either dedicated Hero component(s) or markup before id="tool" / <Generator)
+    const preToolMarkup =
+      toolAnchorIdx > 0 ? homeEntrySrc.slice(0, toolAnchorIdx) : '';
+    const heroInspectionSrc = `${heroCandidates.map((f) => readFileSync(f, 'utf8')).join('\n')}\n${preToolMarkup}`;
+    if (!/<(?:video|img|Player|MediaStage|canvas)\b|\/media\//i.test(heroInspectionSrc)) {
+      errors.push(
+        'second-module 首屏 Hero 退化成了纯文字标题块（未检测到任何专属主视觉 <video> / <img>）：严禁把 Hero 砍成两行裸标题再紧贴 #tool 表单冒充两模块，Hero 首屏必须拥有独立的高冲击力主视觉舞台！'
+      );
+    }
+    if (!/href\s*=\s*["'`]\/?#tool\b|scrollIntoView|getElementById\(\s*['"]tool['"]\s*\)/i.test(heroInspectionSrc)) {
+      errors.push(
+        'second-module 首屏 Hero 缺少指向第二模块工作台的主行动按钮（Primary CTA -> /#tool 或 #tool 平滑滚动触发）'
       );
     }
   }
@@ -546,10 +642,11 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
     }
 
     const distinctReferencedStems = new Set([...referencedMediaPaths].map(normalizeAssetStem));
-    const expectedMinStems = 1 + showcaseCount + kfCount + (hasHowTo ? 3 : 0) + guideExCount;
+    const baseLeadSlots = requiredToolPlacement === 'second-module' ? 2 : 1;
+    const expectedMinStems = baseLeadSlots + showcaseCount + kfCount + (hasHowTo ? 3 : 0) + guideExCount;
     if (distinctReferencedStems.size < expectedMinStems) {
       errors.push(
-        `全站独立定制媒体数量不足：按文案功能（Hero + Showcase ${showcaseCount}项 + Key Features ${kfCount}项 + How to Use ${hasHowTo ? 3 : 0}步 + Guide ${guideExCount}案）至少需 ${expectedMinStems} 套互不共用的独立媒体，当前仅引用 ${distinctReferencedStems.size} 套`
+        `全站独立定制媒体数量不足：按文案与首屏架构（${requiredToolPlacement === 'second-module' ? 'Hero 主视觉 + 第二模块 #tool 工作台' : 'Hero'} + Showcase ${showcaseCount}项 + Key Features ${kfCount}项 + How to Use ${hasHowTo ? 3 : 0}步 + Guide ${guideExCount}案）至少需 ${expectedMinStems} 套互不共用的独立媒体，当前仅引用 ${distinctReferencedStems.size} 套`
       );
     }
   }
@@ -576,6 +673,27 @@ export function validateUiDelivery({ projectDir, skipTemplateScripts = false }) 
   }
 
   if (!skipTemplateScripts) {
+    // Anti-homogenization layout variety check (prevent Codex / lazy builds from stamping every section as an identical 3-card grid)
+    if (copyPayload?.pages?.home?.modules?.length >= 7) {
+      const homeOnlyFiles = [
+        path.join(root, 'src', 'pages', 'index.astro'),
+        ...walkFiles(path.join(root, 'src', 'components', 'page-views', 'home')),
+        ...walkFiles(path.join(root, 'components', 'home')),
+      ].filter((f) => existsSync(f));
+      const homeUiSrc = homeOnlyFiles.map((f) => readFileSync(f, 'utf8')).join('\n');
+      const structuralPatterns = new Set();
+      if (/lg:col-span-(?:5|7|8|4)|md:col-span-(?:5|7|8|4)/.test(homeUiSrc)) structuralPatterns.add('asymmetric-bento');
+      if (/<table\b/.test(homeUiSrc)) structuralPatterns.add('comparison-spec-table');
+      if (/<details\b|Accordion/i.test(homeUiSrc)) structuralPatterns.add('progressive-disclosure-faq');
+      if (/data-howto-visual=/.test(homeUiSrc)) structuralPatterns.add('coded-workflow-diagrams');
+      if (/navigator\.clipboard|Copy\b/.test(homeUiSrc)) structuralPatterns.add('interactive-prompt-cards');
+      if (structuralPatterns.size < 3) {
+        errors.push(
+          `首页版式结构过于单调同质化（仅检测到 [${[...structuralPatterns].join(', ') || 'uniform-grid'}]）：至少需组合 >= 3 种差异化空间与交互结构（如非对称 Bento 跨列 lg:col-span-7/5、对比参数表 <table>、三步编码 UI 流程图 data-howto-visual、一键复制 Prompt 卡片、折叠手风琴 FAQ <details>），严禁全页平铺千篇一律的等宽三列卡片！`
+        );
+      }
+    }
+
     if (copyPayload?.pages?.home?.modules?.some((m) => m.moduleId === 'how-to-use')) {
       const homeFiles = [
         path.join(root, 'src', 'pages', 'index.astro'),

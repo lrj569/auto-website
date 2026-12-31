@@ -78,7 +78,7 @@ const BANNED_META_STUDIO_AND_CLICHE_SLOP = [
   },
 ];
 
-const PROOF_REQUIRED_MODULE_RE = /^(?:hero|showcase|key-features?|guide-(?:example|prompt))\b/i;
+const PROOF_REQUIRED_MODULE_RE = /^(?:hero|workspace|tool|showcase|key-features?|guide-(?:example|prompt))\b/i;
 const HOW_TO_MODULE_RE = /^how-to-use(?:-step-\d+)?$/i;
 
 const BANNED_SILENT_VIDEO_RE =
@@ -100,7 +100,10 @@ function normalizeCompare(str) {
     .replace(/\s+/g, ' ');
 }
 
-export function validateMediaPlanObject(plan, { copyPayload = null, capabilityStartCounts = null } = {}) {
+export function validateMediaPlanObject(
+  plan,
+  { copyPayload = null, capabilityStartCounts = null, designSystem = null } = {}
+) {
   const errors = [];
   const warnings = [];
 
@@ -374,7 +377,21 @@ export function validateMediaPlanObject(plan, { copyPayload = null, capabilitySt
 
     const heroMedia = nonStartEntries.filter((m) => /^hero\b/i.test(String(m.moduleId || '')));
     if (heroMedia.length < 1) {
-      errors.push('媒体计划缺少首屏工作台专属演示素材（moduleId: "hero"），严禁与 Showcase 或 /guide 共用素材');
+      errors.push('媒体计划缺少首屏 Hero 主视觉专属演示素材（moduleId: "hero"），严禁与工作台、Showcase 或 /guide 共用素材');
+    }
+
+    const effectivePlacement =
+      designSystem?.layoutArchitecture?.heroToolPlacement ||
+      (/^(?:model|mixed)$/i.test(String(copyPayload.keywordKind || '')) ? 'second-module' : null);
+    if (effectivePlacement === 'second-module') {
+      const workspaceMedia = nonStartEntries.filter((m) =>
+        /^(?:workspace|tool|studio)\b/i.test(String(m.moduleId || ''))
+      );
+      if (workspaceMedia.length < 1) {
+        errors.push(
+          '当前站点采用“首屏纯视觉 Hero + 第二模块独立 #tool 工作台 (second-module)”架构：媒体计划除 moduleId="hero" 外，还必须为第二模块生成工作台单独配置 1 套专属默认预览素材（moduleId: "workspace"），严禁与首屏 Hero 共用同一视频/图片！'
+        );
+      }
     }
 
     const homeModules = copyPayload.pages.home?.modules || [];
@@ -470,6 +487,7 @@ export function validateMediaPlanFile(planPath, { projectDir = '' } = {}) {
   }
   const plan = JSON.parse(readFileSync(resolved, 'utf8').replace(/^\uFEFF/, ''));
   let copyPayload = null;
+  let designSystem = null;
   const inferredRoot = projectDir
     ? path.resolve(projectDir)
     : path.resolve(path.dirname(resolved), '..', '..');
@@ -483,6 +501,15 @@ export function validateMediaPlanFile(planPath, { projectDir = '' } = {}) {
     );
     if (existsSync(payloadCandidate)) {
       copyPayload = JSON.parse(readFileSync(payloadCandidate, 'utf8').replace(/^\uFEFF/, ''));
+    }
+    const dsCandidate = path.join(
+      inferredRoot,
+      '.site-workspace',
+      'design',
+      `${slug}-design-system.json`
+    );
+    if (existsSync(dsCandidate)) {
+      designSystem = JSON.parse(readFileSync(dsCandidate, 'utf8').replace(/^\uFEFF/, ''));
     }
   }
   let capabilityStartCounts = null;
@@ -500,7 +527,7 @@ export function validateMediaPlanFile(planPath, { projectDir = '' } = {}) {
       capabilityStartCounts = null;
     }
   }
-  return validateMediaPlanObject(plan, { copyPayload, capabilityStartCounts });
+  return validateMediaPlanObject(plan, { copyPayload, capabilityStartCounts, designSystem });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

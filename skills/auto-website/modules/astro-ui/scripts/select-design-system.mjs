@@ -114,6 +114,31 @@ function clampDial(val, fallback) {
   return Math.max(1, Math.min(10, Math.round(num)));
 }
 
+function parseHexLuminance(hex) {
+  const clean = String(hex ?? '').trim().replace(/^#/, '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  if (!/^[0-9a-f]{6}$/i.test(full)) return null;
+  const r = parseInt(full.slice(0, 2), 16) / 255;
+  const g = parseInt(full.slice(2, 4), 16) / 255;
+  const b = parseInt(full.slice(4, 6), 16) / 255;
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function isDarkHexColor(hex) {
+  const lum = parseHexLuminance(hex);
+  return lum !== null && lum < 0.35;
+}
+
+function normalizeHexOverride(raw) {
+  const trimmed = String(raw ?? '').trim();
+  if (!trimmed) return '';
+  const withHash = trimmed.startsWith('#') ? trimmed : `#${trimmed}`;
+  if (!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(withHash)) {
+    throw new Error(`无效的十六进制颜色值: "${raw}"（示例: #0B0C0F）`);
+  }
+  return withHash.toUpperCase();
+}
+
 function buildSelfHostedFontStack(pairingRow) {
   const heading = pairingRow?.['Heading Font'] || 'Space Grotesk';
   const body = pairingRow?.['Body Font'] || 'Plus Jakarta Sans';
@@ -153,6 +178,10 @@ export function selectDesignSystem({
   query = '',
   slug = '',
   brandName = '',
+  keywordKind = '',
+  toolPlacement = 'auto',
+  mode = 'auto',
+  tokenOverrides = {},
   variance = 8,
   motion = 7,
   density = 5,
@@ -162,20 +191,40 @@ export function selectDesignSystem({
 } = {}) {
   const resolvedProject = projectDir ? path.resolve(projectDir) : null;
   let state = null;
+  let copyPayload = null;
   if (resolvedProject) {
     const statePath = path.join(resolvedProject, '.site-workspace', 'site-state.json');
     if (existsSync(statePath)) {
       state = JSON.parse(readFileSync(statePath, 'utf8'));
     }
+    const candidateSlug = slug || state?.slug || '';
+    if (candidateSlug) {
+      const payloadPath = path.join(resolvedProject, '.site-workspace', 'design', `${candidateSlug}-copy-payload.json`);
+      if (existsSync(payloadPath)) {
+        try {
+          copyPayload = JSON.parse(readFileSync(payloadPath, 'utf8'));
+        } catch {
+          copyPayload = null;
+        }
+      }
+    }
   }
 
-  const effectiveSlug = slug || state?.slug || toSlug(brandName || query || 'saas-site');
-  const effectiveBrand = brandName || state?.brandName || effectiveSlug;
+  const effectiveSlug = slug || state?.slug || copyPayload?.slug || toSlug(brandName || query || 'saas-site');
+  const effectiveBrand = brandName || state?.brandName || copyPayload?.brandName || effectiveSlug;
+  const rawKeywordKind = String(
+    keywordKind || state?.keywordKind || copyPayload?.keywordKind || 'model'
+  )
+    .trim()
+    .toLowerCase();
+  const effectiveKeywordKind = ['model', 'mixed', 'demand'].includes(rawKeywordKind)
+    ? rawKeywordKind
+    : 'model';
   const effectiveQuery =
     query ||
     [
-      state?.keyword || state?.primaryKeyword,
-      state?.keywordKind === 'model' ? 'creative ai studio video media' : 'modern saas interactive workspace',
+      state?.keyword || state?.primaryKeyword || copyPayload?.primaryKeyword,
+      effectiveKeywordKind !== 'demand' ? 'creative ai studio video media' : 'modern saas interactive workspace',
     ]
       .filter(Boolean)
       .join(' ');
@@ -220,6 +269,32 @@ export function selectDesignSystem({
   const recentPaletteIds = new Set(recentOtherEntries.map((e) => e.paletteId).filter(Boolean));
   const recentFontPairings = new Set(recentOtherEntries.map((e) => e.fontPairing).filter(Boolean));
 
+  const normalizedPlacementArg = String(toolPlacement || 'auto').trim().toLowerCase();
+  if (!['auto', 'second-module', 'inline-hero'].includes(normalizedPlacementArg)) {
+    throw new Error(
+      `无效的 --tool-placement "${toolPlacement}"（仅支持 auto、second-module 或 inline-hero）。`
+    );
+  }
+  if (effectiveKeywordKind !== 'demand' && normalizedPlacementArg === 'inline-hero') {
+    throw new Error(
+      `模型/综合创作类站点 (keywordKind="${effectiveKeywordKind}") 禁止将生成表单塞入首屏 (inline-hero)，必须采用首屏纯视觉 Hero + 第二模块独立工作台 (second-module)。`
+    );
+  }
+  let heroToolPlacement = 'second-module';
+  if (effectiveKeywordKind === 'demand') {
+    if (normalizedPlacementArg !== 'auto') {
+      heroToolPlacement = normalizedPlacementArg;
+    } else {
+      const lastAnyPlacement = recentOtherEntries.at(-1)?.heroToolPlacement || '';
+      const lastDemandPlacement =
+        [...recentOtherEntries].reverse().find((e) => e.keywordKind === 'demand')?.heroToolPlacement || '';
+      heroToolPlacement =
+        lastAnyPlacement === 'inline-hero' || lastDemandPlacement === 'inline-hero'
+          ? 'second-module'
+          : 'inline-hero';
+    }
+  }
+
   const tokens = tokenize(effectiveQuery);
   const slugHash = [...effectiveSlug].reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) % 9973, 7);
 
@@ -247,10 +322,31 @@ export function selectDesignSystem({
     keywords: item.row.Keywords,
   }));
 
+  const normalizedModeArg = String(mode || 'auto').trim().toLowerCase();
+  if (!['auto', 'dark', 'light'].includes(normalizedModeArg)) {
+    throw new Error(`无效的 --mode "${mode}"（仅支持 auto、dark 或 light）。`);
+  }
+  const hasDarkIntent = /\b(?:dark|oled|noir|midnight|cinematic|night)\b/i.test(effectiveQuery);
+  const hasLightIntent = /\b(?:light|daylight|bright)\b/i.test(effectiveQuery);
+  const desiredColorMode =
+    normalizedModeArg !== 'auto'
+      ? normalizedModeArg
+      : hasDarkIntent && !hasLightIntent
+        ? 'dark'
+        : hasLightIntent && !hasDarkIntent
+          ? 'light'
+          : 'auto';
+
   const rankedColors = colors
     .map((row, index) => {
       const paletteId = `palette-${row.No || index + 1}`;
       let score = scoreRow(row, tokens, ['Product Type', 'Notes']);
+      const rowIsDark = isDarkHexColor(row.Background);
+      if (desiredColorMode === 'dark') {
+        score += rowIsDark ? 25 : -25;
+      } else if (desiredColorMode === 'light') {
+        score += !rowIsDark ? 25 : -25;
+      }
       if (recentPaletteIds.has(paletteId)) {
         score -= 80;
       }
@@ -261,6 +357,28 @@ export function selectDesignSystem({
 
   const chosenColor = rankedColors[0]?.row || colors[0];
   const chosenPaletteId = rankedColors[0]?.paletteId || 'palette-1';
+  const cleanedOverrides = {};
+  for (const [k, v] of Object.entries(tokenOverrides || {})) {
+    if (v !== undefined && v !== null && String(v).trim() !== '') {
+      cleanedOverrides[k] = normalizeHexOverride(v);
+    }
+  }
+  const finalPaletteTokens = {
+    primary: cleanedOverrides.primary || chosenColor.Primary,
+    onPrimary: cleanedOverrides.onPrimary || chosenColor['On Primary'],
+    secondary: cleanedOverrides.secondary || chosenColor.Secondary,
+    onSecondary: cleanedOverrides.onSecondary || chosenColor['On Secondary'],
+    accent: cleanedOverrides.accent || chosenColor.Accent,
+    onAccent: cleanedOverrides.onAccent || chosenColor['On Accent'],
+    background: cleanedOverrides.background || chosenColor.Background,
+    foreground: cleanedOverrides.foreground || chosenColor.Foreground,
+    card: cleanedOverrides.card || chosenColor.Card,
+    cardForeground: cleanedOverrides.cardForeground || chosenColor['Card Foreground'],
+    muted: cleanedOverrides.muted || chosenColor.Muted,
+    mutedForeground: cleanedOverrides.mutedForeground || chosenColor['Muted Foreground'],
+    border: cleanedOverrides.border || chosenColor.Border,
+    ring: cleanedOverrides.ring || chosenColor.Ring,
+  };
 
   const rankedFonts = typography
     .map((row, index) => {
@@ -302,8 +420,18 @@ export function selectDesignSystem({
     schemaVersion: '1.0.0',
     slug: effectiveSlug,
     brandName: effectiveBrand,
+    keywordKind: effectiveKeywordKind,
     query: effectiveQuery,
     generatedAt: new Date().toISOString(),
+    layoutArchitecture: {
+      keywordKind: effectiveKeywordKind,
+      heroToolPlacement,
+      requiresDedicatedWorkspaceMedia: heroToolPlacement === 'second-module',
+      mandate:
+        heroToolPlacement === 'second-module'
+          ? 'Module 1 (Hero <section>) MUST be a pure high-impact visual flagship stage (dedicated hero video/visual + H1 + Subtitle + visible Primary CTA -> /#tool) with ZERO form controls or <Generator /> inside Hero. Render the interactive <Generator /> workspace (<section id="tool">, with its own dedicated moduleId="workspace" preview media asset) as Module 2 immediately below Hero.'
+          : 'Focused demand-tool above-the-fold workspace: combine concise H1 + Subtitle + interactive <Generator /> (id="tool") directly in the opening section for instant single-task utility execution.',
+    },
     dials: {
       ...dials,
       interpretation: {
@@ -338,22 +466,8 @@ export function selectDesignSystem({
     palette: {
       paletteId: chosenPaletteId,
       archetype: chosenColor['Product Type'],
-      tokens: {
-        primary: chosenColor.Primary,
-        onPrimary: chosenColor['On Primary'],
-        secondary: chosenColor.Secondary,
-        onSecondary: chosenColor['On Secondary'],
-        accent: chosenColor.Accent,
-        onAccent: chosenColor['On Accent'],
-        background: chosenColor.Background,
-        foreground: chosenColor.Foreground,
-        card: chosenColor.Card,
-        cardForeground: chosenColor['Card Foreground'],
-        muted: chosenColor.Muted,
-        mutedForeground: chosenColor['Muted Foreground'],
-        border: chosenColor.Border,
-        ring: chosenColor.Ring,
-      },
+      colorMode: isDarkHexColor(finalPaletteTokens.background) ? 'dark' : 'light',
+      tokens: finalPaletteTokens,
       notes: chosenColor.Notes,
     },
     typography: chosenFont,
@@ -387,6 +501,8 @@ export function selectDesignSystem({
     const record = {
       slug: effectiveSlug,
       brandName: effectiveBrand,
+      keywordKind: effectiveKeywordKind,
+      heroToolPlacement,
       styleId: chosenStyleId,
       styleName: chosenStyle['Style Category'],
       paletteId: chosenPaletteId,
@@ -451,6 +567,15 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       query: { type: 'string', default: '' },
       slug: { type: 'string', default: '' },
       brand: { type: 'string', default: '' },
+      'keyword-kind': { type: 'string', default: '' },
+      'tool-placement': { type: 'string', default: 'auto' },
+      mode: { type: 'string', default: 'auto' },
+      'bg-color': { type: 'string', default: '' },
+      'fg-color': { type: 'string', default: '' },
+      'card-color': { type: 'string', default: '' },
+      'accent-color': { type: 'string', default: '' },
+      'primary-color': { type: 'string', default: '' },
+      'border-color': { type: 'string', default: '' },
       variance: { type: 'string', default: '8' },
       motion: { type: 'string', default: '7' },
       density: { type: 'string', default: '5' },
@@ -474,6 +599,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     query: values.query,
     slug: values.slug,
     brandName: values.brand,
+    keywordKind: values['keyword-kind'],
+    toolPlacement: values['tool-placement'],
+    mode: values.mode,
+    tokenOverrides: {
+      background: values['bg-color'],
+      foreground: values['fg-color'],
+      card: values['card-color'],
+      accent: values['accent-color'],
+      primary: values['primary-color'],
+      border: values['border-color'],
+    },
     variance: Number(values.variance),
     motion: Number(values.motion),
     density: Number(values.density),
@@ -484,6 +620,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(JSON.stringify(result.designSystem, null, 2));
   } else {
     console.log(`=== 已选定非重复设计系统 (${result.designSystem.slug}) ===`);
+    console.log(`  首屏架构: ${result.designSystem.layoutArchitecture.heroToolPlacement} (词性: ${result.designSystem.layoutArchitecture.keywordKind})`);
     console.log(`  风格流派: ${result.designSystem.style.name} [${result.designSystem.style.styleId}]`);
     console.log(`  色彩基调: ${result.designSystem.palette.archetype} (${result.designSystem.palette.paletteId})`);
     console.log(`  字体组合: ${result.designSystem.typography.pairingName}`);

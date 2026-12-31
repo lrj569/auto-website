@@ -3,7 +3,7 @@
 ## 1. Exclusive Media & Per-Module Realization Rules
 
 1. **Zero Media Reuse Across Sections, Pages, or CSS**:
-   - Every `<video>`, `<img>`, and CSS `background-image: url(/media/...)` display slot must own its own dedicated asset file. Never share a video or its poster between Hero, `Showcase`, `Key Features`, `How to Use`, `Final CTA`, and `/guide`.
+   - Every `<video>`, `<img>`, and CSS `background-image: url(/media/...)` display slot must own its own dedicated asset file. Never share a video or its poster between first-screen `Hero` (`moduleId: "hero"`), second-module `#tool` Studio Workspace (`moduleId: "workspace"` when `heroToolPlacement === "second-module"`), `Showcase`, `Key Features`, `How to Use`, `Final CTA`, and `/guide`.
 2. **Playable Audible Videos with Unified Pure-Icon Controls**:
    - On video sites, `Showcase`, `Key Features`, and `/guide` `5 Prompt Examples` must render real `<video>` elements with audible tracks (`poster` bound to their matching `.webp` first-frame cover).
    - All video play/pause and mute/unmute overlays across the entire site must share **one cohesive pure-icon visual language** (clean vector `<Play>` / `<Pause>` / `<Volume2>` / `<VolumeX>` SVG icons inside refined minimal buttons—never text-stuffed play buttons, never `SILENT PREVIEW` watermarks, and **never `Sample Preview` / `Sample Output` / `Demo Preview` / `Mock Preview` badges**).

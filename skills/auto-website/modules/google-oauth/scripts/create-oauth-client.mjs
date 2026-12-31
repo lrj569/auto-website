@@ -218,37 +218,46 @@ async function tryReuseMatchingClient(page, ctx) {
 }
 
 async function selectWebApplicationType(page) {
-  // Try standard combobox / mat-select / button triggers used by Google Auth Platform
+  // Poll up to 20s for Google Auth Platform form controls (supports legacy mat-select, new cfc-select, and unit-test mocks without .waitFor)
   const triggerCandidates = [
     page.getByRole('combobox', { name: /Application type/i }).first(),
+    page.locator('cfc-select').first(),
     page.locator('mat-select').first(),
     page.locator('[aria-label*="Application type" i]').first(),
+    page.locator('[role="combobox"]').last(),
     page.locator('[role="listbox"]').first(),
   ];
 
   let opened = false;
-  for (const trigger of triggerCandidates) {
-    if (await trigger.isVisible().catch(() => false)) {
-      await trigger.click();
-      opened = true;
-      break;
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline && !opened) {
+    for (const trigger of triggerCandidates) {
+      if (await trigger.isVisible().catch(() => false)) {
+        await trigger.click();
+        opened = true;
+        break;
+      }
+    }
+    if (!opened) {
+      await page.waitForTimeout(600);
     }
   }
   if (!opened) {
     throw new Error('未能在 Google Auth Platform 创建页面定位「Application type」下拉框。');
   }
 
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
   const optionCandidates = [
+    page.locator('cfc-option, mat-option, [role="option"]').filter({ hasText: /^Web application$/i }).first(),
     page.getByRole('option', { name: /^Web application$/i }).first(),
-    page.locator('mat-option', { hasText: /Web application/i }).first(),
-    page.getByText(/^Web application$/i).first(),
+    page.locator('cfc-option, mat-option', { hasText: /Web application/i }).first(),
+    page.getByText('Web application', { exact: true }).first(),
   ];
 
   for (const option of optionCandidates) {
     if (await option.isVisible().catch(() => false)) {
       await option.click();
-      await page.waitForTimeout(800);
+      await page.waitForTimeout(1000);
       return;
     }
   }
@@ -260,6 +269,7 @@ async function fillClientName(page, clientName) {
     page.getByRole('textbox', { name: /^Name/i }).first(),
     page.locator('input[aria-label*="Name" i]').first(),
     page.locator('input[formcontrolname="displayName"], input[name="displayName"]').first(),
+    page.locator('form input[type="text"]').first(),
   ];
 
   for (const input of nameCandidates) {
@@ -273,31 +283,39 @@ async function fillClientName(page, clientName) {
 }
 
 async function addAuthorizedJavaScriptOrigins(page, origins) {
-  // Locate the Authorized JavaScript origins section so we never click Add URI inside Redirect URIs
+  // Isolate Authorized JavaScript origins so we never click Add URI inside Authorized redirect URIs
   const section = page
-    .locator('section, div, form')
+    .locator('cfc-form-field, section, div, form')
     .filter({ hasText: /Authorized JavaScript origins/i })
+    .filter({ hasNotText: /Authorized redirect URIs/i })
     .filter({ has: page.getByRole('button', { name: /Add URI/i }) })
     .last();
 
-  const addButton = (await section.isVisible().catch(() => false))
+  const sectionVisible = await section.isVisible().catch(() => false);
+  const addButton = sectionVisible
     ? section.getByRole('button', { name: /Add URI/i }).first()
     : page.getByRole('button', { name: /Add URI/i }).first();
 
   for (let i = 0; i < origins.length; i += 1) {
     await addButton.click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(450);
 
-    const uriInputs = (await section.isVisible().catch(() => false))
+    const uriInputs = sectionVisible
       ? section.locator('input[type="url"], input[type="text"], input:not([type])')
-      : page.locator('input[aria-label*="URI" i], input[placeholder*="https://" i]');
+      : page.locator('input[aria-label*="URI" i], input[placeholder*="https://" i], input[type="url"]');
 
     const count = await uriInputs.count();
-    if (count === 0) {
+    if (count > 0) {
+      await uriInputs.nth(Math.min(i, count - 1)).fill(origins[i]);
+      continue;
+    }
+
+    const fallbackInputs = page.locator('form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"])');
+    const fbCount = await fallbackInputs.count();
+    if (fbCount === 0) {
       throw new Error(`点击 Add URI 后未找到第 ${i + 1} 个 Origin 输入框 (${origins[i]})。`);
     }
-    const targetInput = uriInputs.nth(Math.min(i, count - 1));
-    await targetInput.fill(origins[i]);
+    await fallbackInputs.nth(fbCount - 1).fill(origins[i]);
   }
 }
 

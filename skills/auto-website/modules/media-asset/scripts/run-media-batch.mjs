@@ -294,31 +294,39 @@ export async function runMediaBatch({
   const idSet = filterIds?.length ? new Set(filterIds) : null;
   const selected = plan.media.filter((item) => !idSet || idSet.has(item.id));
 
-  // Topological two-wave order: run independent & starting-material items first, then pairedWith dependents
+  // Topological ordering at submission kickoff (starting-material submitted first),
+  // WITHOUT blocking wave2 behind wave1 polling/download because text-to-video & text-to-image
+  // submit pure prompt payloads and can render concurrently upstream (~12 min saved per video site).
   const pairedIds = (item) => (Array.isArray(item.pairedWith) ? item.pairedWith : item.pairedWith ? [item.pairedWith] : []);
   const dependsOnSelected = (item) => pairedIds(item).some((pid) => !idSet || idSet.has(pid));
   const wave1 = selected.filter((item) => pairedIds(item).length === 0 || !dependsOnSelected(item));
   const wave2 = selected.filter((item) => pairedIds(item).length > 0 && dependsOnSelected(item));
+  const orderedEntries = [...wave1, ...wave2];
 
-  const results = [];
-  for (const wave of [wave1, wave2]) {
-    if (!wave.length) continue;
-    const settled = await Promise.all(
-      wave.map((entry) =>
-        executeSingleSlot({
-          entry,
-          projectRoot,
-          tasksDir,
-          endpointConfig: entry.type === 'image' ? mediaApi.image : mediaApi.video,
-          httpClient,
-          downloader,
-          pollMs,
-          timeoutMs,
-        })
-      )
-    );
-    results.push(...settled);
-  }
+  const maxConcurrency = Math.max(1, Number(env.MEDIA_BATCH_CONCURRENCY || 16));
+  const results = new Array(orderedEntries.length);
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < orderedEntries.length) {
+      const idx = cursor;
+      cursor += 1;
+      const entry = orderedEntries[idx];
+      results[idx] = await executeSingleSlot({
+        entry,
+        projectRoot,
+        tasksDir,
+        endpointConfig: entry.type === 'image' ? mediaApi.image : mediaApi.video,
+        httpClient,
+        downloader,
+        pollMs,
+        timeoutMs,
+      });
+    }
+  };
+
+  const workerCount = Math.min(maxConcurrency, orderedEntries.length);
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
   return { ok: true, results };
 }

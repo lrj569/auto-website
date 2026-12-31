@@ -50,7 +50,7 @@ last_updated: "YYYY-MM-DD"
 
 **Subtitle:** <Sentence 1 front-loads flagship verified output specs & quality/audio/control payoff. Sentence 2 highlights broad starting inputs and editing/extension flexibility.>
 
-**Primary CTA:** <Specific action + deliverable> -> /#tool
+**Primary CTA:** <Specific action + deliverable (mandatory: on `model | mixed` sites and `second-module` demand sites, Hero is a pure visual first screen and this CTA smoothly scrolls visitors down to the standalone second-module `#tool` workspace)> -> /#tool
 
 <!-- module: showcase -->
 ### Showcase

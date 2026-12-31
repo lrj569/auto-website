@@ -100,8 +100,11 @@ const REQUIRED_PRICING_SLOTS = [
 ];
 
 export const HOME_MIN_VISIBLE_WORDS = 1000;
-export const HOME_TARGET_VISIBLE_WORDS = 1200;
-const H2_MIN_ANCHOR_COVERAGE = 0.5;
+export const HOME_TARGET_VISIBLE_WORDS = 1400;
+export const HOME_MAX_VISIBLE_WORDS = 2350;
+export const HOME_MIN_PRIMARY_KEYWORD_DENSITY = 0.02;
+export const HOME_MAX_PRIMARY_KEYWORD_DENSITY = 0.036;
+const H2_MIN_ANCHOR_COVERAGE = 0.65;
 const H2_SEARCH_INTENT_TERM_RE =
   /\b(?:ai|video|videos|image|images|photo|photos|voice|audio|music|generator|maker|editor|creator|create|pricing|prices?|cost|credits?|faq|questions|how to|examples?|features?|use cases?|vs\.?|versus|what is|what's new|prompts?|templates?|specs|specifications|resolution|workflows?|tutorial|guide|review|directions?|results?)\b/i;
 const GENERIC_CATEGORY_SUFFIX_RE =
@@ -109,6 +112,43 @@ const GENERIC_CATEGORY_SUFFIX_RE =
 
 function escapeRegExp(text) {
   return String(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+export function extractPrimaryKeywordTerm(fm = {}) {
+  const raw = String(fm?.keyword || fm?.brand_name || '').trim();
+  if (!raw) return '';
+  const stripped = raw.replace(GENERIC_CATEGORY_SUFFIX_RE, '').trim();
+  return stripped.length >= 3 ? stripped : raw;
+}
+
+export function measureExactKeywordDensity(visibleText, primaryTerm) {
+  // Preserve internal hyphens/dots inside tokens (e.g. NovaFrame-2.5, Model-4.5) while stripping markdown syntax
+  const cleaned = String(visibleText ?? '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/->\s*\/[#?a-z0-9/&=-_]*/gi, ' ')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[`*_#|>]/g, ' ')
+    .replace(/(^|\s)-+(\s|$)/g, ' ');
+  const totalWords = (cleaned.match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g) || []).length;
+  const term = String(primaryTerm || '').trim();
+  if (!term || totalWords === 0) {
+    return { term, count: 0, termWordSpan: 1, totalWords, density: 0 };
+  }
+  const termParts = term.match(/[A-Za-z0-9]+/g) || [term];
+  const termWordSpan = Math.max(1, (term.match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g) || [term]).length);
+  const pattern = termParts.map((t) => escapeRegExp(t)).join('[\\s.-]+');
+  const re = new RegExp(`(?:^|[^A-Za-z0-9])${pattern}(?=$|[^A-Za-z0-9])`, 'gi');
+  let count = 0;
+  for (const _m of cleaned.matchAll(re)) count += 1;
+  // Standard SEO extension formula (occurrence count ÷ total words on page)
+  const density = count / totalWords;
+  return {
+    term,
+    count,
+    termWordSpan,
+    totalWords,
+    density: Number(density.toFixed(4)),
+  };
 }
 
 export function buildBrandAnchors(fm = {}) {
@@ -732,14 +772,37 @@ export function validateSingleCopyDoc(
         errors.push(`首页定制内容模块不足（当前检测到 ${h2Count} 个 ## 二级模块标题，至少应包含 5 个以上高辨识度模块）。`);
       }
 
-      // 3.1 Search-Visible H2 Architecture + Homepage Depth Gate
+      // 3.1 Search-Visible H2 Architecture + Homepage Depth & Keyword-Density Sweet-Spot Gate
       validateHomeH2SearchVisibility(customerCopy, fm, errors, warnings);
       if (wordCount > 0 && wordCount < HOME_MIN_VISIBLE_WORDS) {
         errors.push(
-          `首页可见正文仅 ${wordCount} 词，低于 ${HOME_MIN_VISIBLE_WORDS} 词的 SEO 内容厚度底线（目标 ${HOME_TARGET_VISIBLE_WORDS}+ 词）：请加厚 Key Features / Use Cases / FAQ 的具体信息，而不是堆砌关键词。`
+          `首页可见正文仅 ${wordCount} 词，低于 ${HOME_MIN_VISIBLE_WORDS} 词的 SEO 内容厚度底线（目标 ${HOME_TARGET_VISIBLE_WORDS}–2,100 词）：请加厚 Key Features / Use Cases / FAQ 的具体信息，而不是堆砌关键词。`
+        );
+      } else if (wordCount > HOME_MAX_VISIBLE_WORDS) {
+        errors.push(
+          `首页可见正文长达 ${wordCount} 词，超出 ${HOME_MAX_VISIBLE_WORDS} 词上限（目标 1,400–2,100 词）：正文过长不仅拖慢生成耗时，还会严重稀释核心主词密度，请删减冗余修饰并收紧段落！`
         );
       } else if (wordCount > 0 && wordCount < HOME_TARGET_VISIBLE_WORDS) {
-        warnings.push(`首页可见正文 ${wordCount} 词，建议达到 ${HOME_TARGET_VISIBLE_WORDS}+ 词以对齐 Google 首页竞品的覆盖深度。`);
+        warnings.push(`首页可见正文 ${wordCount} 词，建议达到 ${HOME_TARGET_VISIBLE_WORDS}–2,000 词以对齐 Google 首页竞品的覆盖深度。`);
+      }
+
+      const primaryTerm = extractPrimaryKeywordTerm(fm);
+      if (primaryTerm && wordCount >= HOME_MIN_VISIBLE_WORDS) {
+        const kd = measureExactKeywordDensity(customerCopy, primaryTerm);
+        const pct = (kd.density * 100).toFixed(2);
+        if (kd.density < HOME_MIN_PRIMARY_KEYWORD_DENSITY) {
+          errors.push(
+            `首页核心主词 "${primaryTerm}" 密度偏低：仅 ${pct}%（出现 ${kd.count} 次 / 共 ${kd.totalWords} 词），低于 ${(
+              HOME_MIN_PRIMARY_KEYWORD_DENSITY * 100
+            ).toFixed(1)}% 硬门槛（黄金区间 2.1%–3.0%）。请精简过长无主词画面描写并在 H2/H3、功能首句、对比表与 FAQ 问答中自然织入精确主词 "${primaryTerm}"。`
+          );
+        } else if (kd.density > HOME_MAX_PRIMARY_KEYWORD_DENSITY) {
+          errors.push(
+            `首页核心主词 "${primaryTerm}" 密度过高：达 ${pct}%（出现 ${kd.count} 次 / 共 ${kd.totalWords} 词），超过 ${(
+              HOME_MAX_PRIMARY_KEYWORD_DENSITY * 100
+            ).toFixed(1)}% 安全上限，存在关键词堆砌风险，请将部分机械重复替换为自然代词或长尾变体。`
+          );
+        }
       }
       if (!/\/?#tool\b/.test(customerCopy)) {
         errors.push('首页缺少指向在线工作台 (/#tool 或 #tool) 的行动按钮链接。');

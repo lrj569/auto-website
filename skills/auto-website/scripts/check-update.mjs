@@ -135,8 +135,21 @@ export async function checkForUpdates({
       || !existsSync(path.join(root, 'SKILL.md'))) {
     throw new Error('无法确认安装位置 ' + root);
   }
-  const config = envFile || path.join(getUserWebSkillsDir(homeDir), '.env');
-  const env = { ...(existsSync(config) ? parseDotEnvText(readFileSync(config, 'utf8')) : {}), ...process.env };
+  const envCandidates = [
+    path.join(getUserWebSkillsDir(homeDir), '.env'),
+    path.join(root, '.env'),
+    ...(envFile ? [path.resolve(envFile)] : []),
+  ];
+  const fileEnv = {};
+  for (const candidate of envCandidates) {
+    if (existsSync(candidate) && lstatSync(candidate).isFile()) {
+      for (const [k, v] of Object.entries(parseDotEnvText(readFileSync(candidate, 'utf8')))) {
+        if (v === '' && fileEnv[k] !== undefined && fileEnv[k] !== '') continue;
+        fileEnv[k] = v;
+      }
+    }
+  }
+  const env = { ...fileEnv, ...process.env };
   const source = repo || env.WEB_SKILLS_REPO || publicRepo;
   const ref = branch || env.WEB_SKILLS_BRANCH || 'main';
   const local = path.isAbsolute(source) || source.startsWith('file://');

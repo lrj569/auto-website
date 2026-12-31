@@ -7,16 +7,51 @@
  * <target-project>/.site-workspace/ui-review/ for mandatory visual inspection.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ensurePlaywrightCore } from '../../google-oauth/scripts/create-oauth-client.mjs';
+import { extractPrimaryKeywordTerm, measureExactKeywordDensity } from '../../seo-copywriter/scripts/validate-copy-docs.mjs';
 
-export function evaluateRenderedDomReport(snapshot) {
+export function evaluateRenderedDomReport(snapshot, { expectedToolPlacement = null } = {}) {
   const errors = [];
   const warnings = [];
+
+  // 0. Scheme B Hero vs. Second-Module #tool Workspace rendered DOM geometry check
+  if (expectedToolPlacement === 'second-module' && snapshot.heroToolGeometry) {
+    const g = snapshot.heroToolGeometry;
+    if (!g.hasToolId) {
+      errors.push('渲染页面未检测到 id="tool" 在线生成工作台模块。');
+    } else {
+      if (g.toolContainsH1 || g.heroContainsTool) {
+        errors.push(
+          'second-module 首屏架构违规：首屏 Hero (<h1>) 与 #tool 生成工作台仍被包裹在同一容器内，必须拆分为上下两个独立模块（第一模块纯视觉 Hero，第二模块独立 #tool 工作台）。'
+        );
+      }
+      if (g.heroHasFormControls) {
+        errors.push(
+          'second-module 首屏 Hero 内检出表单输入控件（textarea / file / select / form）：首屏严禁放置生成表单，表单必须下移至第二模块 #tool。'
+        );
+      }
+      if (!g.heroHasVisualMedia) {
+        errors.push(
+          'second-module 首屏 Hero 未渲染可见的主视觉媒体（<video> 或 <img>）：严禁把 Hero 做成纯文字短标题再把 #tool 表单顶在首屏中央。'
+        );
+      }
+      if (!g.heroHasToolCta) {
+        errors.push(
+          'second-module 首屏 Hero 缺少可见的主行动按钮（Primary CTA -> /#tool），访客无法从首屏一键滚至第二模块工作台。'
+        );
+      }
+      if (typeof g.toolTop === 'number' && g.toolTop < 420) {
+        errors.push(
+          `second-module 桌面端 (1440x900) #tool 工作台位置过高（距离视口顶部仅 ${g.toolTop}px，要求 >= 420px）：首屏 Hero 必须呈现舒展完整的主视觉舞台，#tool 应作为第二模块位于 Hero 下方。`
+        );
+      }
+    }
+  }
 
   // 1. Broken images
   const brokenImages = (snapshot.images || []).filter((img) => !img.ok);
@@ -74,6 +109,21 @@ export function evaluateRenderedDomReport(snapshot) {
     }
   }
 
+  // 4. Rendered full-page primary keyword density & word-count check (matches browser SEO density plugins: count / bodywords)
+  const kw = snapshot.keywordDensity;
+  if (kw && kw.term && kw.totalWords >= 800) {
+    const pct = (kw.density * 100).toFixed(2);
+    if (kw.density < 0.019) {
+      errors.push(
+        `浏览器渲染首页核心主词 "${kw.term}" 密度过低：仅 ${pct}%（${kw.count} 次 / 整页 ${kw.totalWords} 词），低于 1.9% 渲染密度门槛（目标 2.1%–3.0%）。请收紧冗余 UI/长句分母并在可见标题、卡片与 FAQ 中自然补足精确主词 "${kw.term}"。`
+      );
+    } else if (kw.density > 0.038) {
+      errors.push(
+        `浏览器渲染首页核心主词 "${kw.term}" 密度过高：达 ${pct}%（${kw.count} 次 / 整页 ${kw.totalWords} 词），超出 3.8% 安全上限，请减少按钮/角标中的机械堆砌。`
+      );
+    }
+  }
+
   return { ok: errors.length === 0, errors, warnings };
 }
 
@@ -114,6 +164,25 @@ export async function verifyRenderedUi({
   const reviewDir = path.join(root, '.site-workspace', 'ui-review');
   mkdirSync(reviewDir, { recursive: true });
 
+  let expectedToolPlacement = null;
+  const statePath = path.join(root, '.site-workspace', 'site-state.json');
+  if (existsSync(statePath)) {
+    try {
+      const state = JSON.parse(readFileSync(statePath, 'utf8'));
+      if (state?.slug) {
+        const dsPath = path.join(root, '.site-workspace', 'design', `${state.slug}-design-system.json`);
+        const cpPath = path.join(root, '.site-workspace', 'design', `${state.slug}-copy-payload.json`);
+        const ds = existsSync(dsPath) ? JSON.parse(readFileSync(dsPath, 'utf8')) : null;
+        const cp = existsSync(cpPath) ? JSON.parse(readFileSync(cpPath, 'utf8')) : null;
+        expectedToolPlacement =
+          ds?.layoutArchitecture?.heroToolPlacement ||
+          (cp?.keywordKind && /^(?:model|mixed)$/i.test(cp.keywordKind) ? 'second-module' : null);
+      }
+    } catch {
+      expectedToolPlacement = null;
+    }
+  }
+
   let serverProc = null;
   const targetUrl = url || `http://127.0.0.1:${port}/`;
 
@@ -133,7 +202,7 @@ export async function verifyRenderedUi({
       await page.goto(targetUrl, { waitUntil: 'networkidle', timeout: 45_000 });
       await page.waitForTimeout(600);
 
-      // Measure below-fold reveal initial state BEFORE scrolling
+      // Measure below-fold reveal initial state AND top-of-page Hero vs. #tool geometry BEFORE scrolling
       const beforeScroll = await page.evaluate(() => {
         const vh = window.innerHeight;
         const els = [...document.querySelectorAll('[data-reveal]')];
@@ -147,7 +216,52 @@ export async function verifyRenderedUi({
             }
           }
         }
-        return { totalCount: els.length, hiddenBeforeScrollCount };
+
+        const h1 = document.querySelector('h1');
+        const tool = document.getElementById('tool');
+        const mainEl = document.querySelector('main');
+        let heroContainer = h1 ? h1.closest('[data-hero], section, header') || h1.parentElement : null;
+        if (heroContainer && (heroContainer === document.body || heroContainer === mainEl)) {
+          heroContainer = h1?.parentElement || null;
+        }
+        const heroContainsTool = Boolean(heroContainer && tool && heroContainer.contains(tool));
+        const toolContainsH1 = Boolean(tool && h1 && tool.contains(h1));
+        const heroMediaEls = heroContainer
+          ? [...heroContainer.querySelectorAll('video, img, canvas')].filter((el) => {
+              if (tool && tool.contains(el)) return false;
+              const r = el.getBoundingClientRect();
+              return r.width >= 120 && r.height >= 80;
+            })
+          : [];
+        const heroFormControls = heroContainer
+          ? [...heroContainer.querySelectorAll('textarea, input[type="file"], [role="combobox"], form')].filter(
+              (el) => !tool || !tool.contains(el)
+            )
+          : [];
+        const heroToolCtas = heroContainer
+          ? [...heroContainer.querySelectorAll('a, button')].filter((el) => {
+              if (tool && tool.contains(el)) return false;
+              const href = el.getAttribute('href') || '';
+              const target = el.getAttribute('data-target') || '';
+              const r = el.getBoundingClientRect();
+              return (/#tool\b/i.test(href) || /#tool\b/i.test(target)) && r.width > 0 && r.height > 0;
+            })
+          : [];
+
+        return {
+          totalCount: els.length,
+          hiddenBeforeScrollCount,
+          heroToolGeometry: {
+            hasToolId: Boolean(tool),
+            toolContainsH1,
+            heroContainsTool,
+            heroHasFormControls: heroFormControls.length > 0,
+            heroHasVisualMedia: heroMediaEls.length > 0,
+            heroHasToolCta: heroToolCtas.length > 0,
+            h1Top: h1 ? Math.round(h1.getBoundingClientRect().top) : null,
+            toolTop: tool ? Math.round(tool.getBoundingClientRect().top) : null,
+          },
+        };
       });
 
       // Scroll smoothly through the entire page to trigger IntersectionObserver reveals
@@ -202,13 +316,34 @@ export async function verifyRenderedUi({
             Boolean(document.querySelector('[data-howto-step]')) ||
             /How to Use/i.test(document.body.innerText || ''),
           howToVisuals,
+          heroToolGeometry: before.heroToolGeometry,
           revealMotion: {
             totalCount: before.totalCount,
             hiddenBeforeScrollCount: before.hiddenBeforeScrollCount,
             visibleAfterScrollCount,
           },
+          fullVisibleText: (() => {
+            // Open closed <details> temporarily in clone/measurement or collect full visible + summary/details text like SEO extensions do
+            const clone = document.body.cloneNode(true);
+            for (const s of clone.querySelectorAll('script, style, noscript, svg')) s.remove();
+            for (const d of clone.querySelectorAll('details')) d.setAttribute('open', '');
+            return clone.textContent || '';
+          })(),
         };
       }, beforeScroll);
+
+      const statePath = path.join(root, '.site-workspace', 'site-state.json');
+      if (existsSync(statePath)) {
+        const st = JSON.parse(readFileSync(statePath, 'utf8'));
+        const primaryTerm = extractPrimaryKeywordTerm({
+          keyword: st.primaryKeyword || st.keyword || '',
+          brand_name: st.brandName || '',
+        });
+        if (primaryTerm && snapshot.fullVisibleText) {
+          snapshot.keywordDensity = measureExactKeywordDensity(snapshot.fullVisibleText, primaryTerm);
+        }
+      }
+      delete snapshot.fullVisibleText;
 
       // Capture review screenshots
       const screenshots = {};
@@ -232,8 +367,8 @@ export async function verifyRenderedUi({
         screenshots.keyFeatures = kfPath;
       }
 
-      const evaluation = evaluateRenderedDomReport(snapshot);
-      return { ...evaluation, url: targetUrl, screenshots, snapshot };
+      const evaluation = evaluateRenderedDomReport(snapshot, { expectedToolPlacement });
+      return { ...evaluation, expectedToolPlacement, url: targetUrl, screenshots, snapshot };
     } finally {
       await browser.close().catch(() => {});
     }

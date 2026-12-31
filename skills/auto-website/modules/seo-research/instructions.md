@@ -23,8 +23,11 @@ Internal docs are written in Chinese (keep exact English keywords, model names, 
 2. **Not the official site (and never invent a brand name).** Reuse the exact `brandName` initialized in `.site-workspace/site-state.json` (which defaults to the keyword/domain unless the user explicitly passed `--site-name`); **never invent an unrequested fictional brand name**. Title/H1 must not use `Official` or imply official ownership; for model/third-party brand keywords, plan §1 records the "not affiliated with <model owner>" disclosure direction (for pure generic demand keywords on our own brand domain, state independent SaaS brand identity). Lock one canonical brand/model spelling.
 3. **Title selection order**: buyer demand strength → perceived output payoff → differentiation. A niche input format nobody searches for is never the Title hook. The "swap-name test" (would this Title still be true for a rival model?) is a tie-breaker, not a gate.
 4. **Evidence or it didn't happen (and never flatten headline numeric differentiators).** Every SERP observation, capability, selling point, and expansion page cites `[S#]` from the evidence source index (report §6). Whenever official or top-tier sources expose concrete quantitative differentiators (e.g., max duration, max multimodal reference count, supported language/dialect count, resolution tiers, or official generational alias), capture the exact numbers in Report §4.1 & §4.2—never flatten them into vague generic labels. No fabricated volume/KD in `serper-only` mode — write `未查询（默认 Serper）`.
-5. **Archetype-Adaptive Dynamic Modules (Ban Lazy 7-Module Skeletons on Model Sites, Keep Demand Sites Focused)**:
+5. **Archetype-Adaptive Dynamic Modules & Top-of-Page Hero vs. `#tool` Architecture (Ban Lazy 7-Module Skeletons on Model Sites, Keep Demand Sites Focused)**:
    - Fixed anchors across all sites: `hero` first; `key-features` present; `pricing-preview` → `faq` → `final-cta` last.
+   - **Hero vs. Second-Module `#tool` Placement (`model | mixed` vs. `demand`)**:
+     - On **`model | mixed`** sites, `01: hero` is ALWAYS a **pure visual brand & flagship showcase first screen** (`H1` + `Subtitle` + flagship proof visual + `Primary CTA -> /#tool` button), while the interactive generation form (`#tool`) renders immediately below Hero as the **standalone second module** (never cram form inputs into the first-screen Hero on model sites).
+     - On **`demand`** focused utility sites, Stage 4 automatically rotates between direct above-the-fold tool Hero (`inline-hero`) and split visual Hero + second-module `#tool` (`second-module`) via `style-ledger.json` so consecutive sites never share identical opening layouts.
    - **Broad Creative Model / Platform Keywords (`keyword_kind: model | mixed`)**: Never ship a bare 7-module skeleton! Plan **8–11 cohesive Homepage modules**, explicitly incorporating:
      - `showcase` (**3–4 high-desire commercial/creative examples**, never just 2);
      - `what-is` (whenever SERP/PAA includes `what is <model>` or generational/alias identity);
@@ -80,9 +83,9 @@ node "<module-dir>/scripts/fetch-dataforseo.mjs" \
   ```
 - **Capabilities**: If the user supplied API parameters, use them as the `本站可用` baseline. Otherwise (Pre-API Launch), treat all verified official core generation specs from `official-source.json` as `本站可用` so buyers searching the model keyword see complete, accurate flagship specs; reserve `官方有但本站未接` for separate SKUs (`Flash` variant) or developer API billing. Add each official doc / API source to report §6 with type `官方文档` or `API 参数`.
 
-### Step 4 — Write both reports
+### Step 4 — Write both reports (Lean Table-First Format — Zero Bloated Chinese Essays!)
 
-Read [references/intent-and-matrix-rules.md](./references/intent-and-matrix-rules.md) (decision methods), [references/report-and-plan-template.md](./references/report-and-plan-template.md) (structure), and [references/quality-rubric.md](./references/quality-rubric.md) (quality bar, good-vs-bad snippets, category rules for video / image / audio). Fill every table with specifics; no `...`, `同上`, `略`, `待补充`.
+Read [references/intent-and-matrix-rules.md](./references/intent-and-matrix-rules.md) (decision methods), [references/report-and-plan-template.md](./references/report-and-plan-template.md) (structure), and [references/quality-rubric.md](./references/quality-rubric.md) (quality bar, good-vs-bad snippets, category rules for video / image / audio). Keep both Chinese reports **tight, crisp, and table-driven** (target `<= 180` lines each; put facts, `[S#]` citations, quantitative specs, and anchor clusters directly in structured tables/bullets without writing multi-paragraph Chinese filler prose). Fill every table with specifics; no `...`, `同上`, `略`, `待补充`.
 
 ### Step 5 — Validate
 
@@ -92,13 +95,10 @@ node "<module-dir>/scripts/validate-research-plan.mjs" --project "<target-projec
 
 Fix every error and re-run until `[PASS]`. Do not mark the stage complete while it fails.
 
-### Step 6 — Independent review
+### Step 6 — Review Policy (Fast Consolidated Review on Full Builds vs. Standalone Stage 2 Review)
 
-Have a **separate** reviewer (a subagent, or a fresh context if your client has none) score both docs against `references/quality-rubric.md` and write `.site-workspace/research/<slug>-review.md` with a line `总分: <N>/100` and the per-item scores. Below 80 → revise and re-review (max 2 rounds). Then run the final gate and mark `research_plan` completed via `auto-website`'s `site-state.mjs`:
-
-```bash
-node "<module-dir>/scripts/validate-research-plan.mjs" --project "<target-project>" --require-review
-```
+- **Full Site Builds (`Segment A`: `Stage 2` + `Stage 3` Unified)**: Skip spawning a separate Stage 2 review subagent! Once `validate-research-plan.mjs` (Step 5) passes `[PASS]`, mark `research_plan` completed immediately and proceed straight to Stage 3 English copywriting—Stage 3's mandatory Homepage review (`<slug>-copy-review.md`) consolidates both `official-source.json` / `serper-evidence.json` spec parity and US English editorial quality in a single pass (saving ~10 minutes of duplicate subagent cold-start and Chinese prose auditing).
+- **Scoped Stage-2-Only Requests** (when the user asks *only* for SEO research/plan without Stage 3 copywriting): Have a **separate** reviewer score both docs against `references/quality-rubric.md`, write `.site-workspace/research/<slug>-review.md` (`总分: <N>/100`), revise if `< 80`, and run `node "<module-dir>/scripts/validate-research-plan.mjs" --project "<target-project>" --require-review`.
 
 ---
 
